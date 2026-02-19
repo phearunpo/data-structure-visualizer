@@ -1,0 +1,26 @@
+﻿* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background: #eef2f7;
+  color: #1f2937;
+  padding: 20px;
+}
+.app { max-width: 960px; margin: 0 auto; display: grid; gap: 14px; }
+.panel { background: #fff; border: 1px solid #d6deea; border-radius: 12px; padding: 12px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+input, button { padding: 8px 10px; border-radius: 8px; border: 1px solid #cfd8e6; }
+button { background: #0d6dcb; color: #fff; cursor: pointer; border: 0; }
+.bars { min-height: 60px; display: flex; align-items: flex-end; gap: 6px; border: 1px dashed #cad5e7; padding: 10px; border-radius: 8px; }
+.bars.horizontal { align-items: center; }
+.item {
+  background: #0f766e;
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  min-width: 38px;
+  text-align: center;
+}
+.sort-bars { min-height: 180px; display: flex; align-items: flex-end; gap: 5px; border: 1px dashed #cad5e7; border-radius: 8px; padding: 10px; }
+.sort-bar { width: 18px; background: #2563eb; border-radius: 4px 4px 0 0; }
+.sort-bar.active { background: #dc2626; }
