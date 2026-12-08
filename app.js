@@ -1,4 +1,4 @@
-﻿/* ================= Utilities ================= */
+/* ================= Utilities ================= */
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -18,6 +18,25 @@ function setStatus(el, message, tone = "") {
   el.textContent = message;
   el.className = tone ? `status ${tone}` : "status";
 }
+
+/* ================= Theme Toggle ================= */
+const themeToggle = document.getElementById("themeToggle");
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  themeToggle.textContent = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+  themeToggle.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+}
+
+const savedTheme = localStorage.getItem("dsa-theme") ||
+  (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+applyTheme(savedTheme);
+
+themeToggle.addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  localStorage.setItem("dsa-theme", next);
+  applyTheme(next);
+});
 
 /* ================= Tabs ================= */
 const tabs = document.querySelectorAll(".tab");
