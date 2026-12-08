@@ -620,6 +620,21 @@ select:focus-visible {
   fill: var(--swap);
 }
 
+.key-input {
+  width: 136px;
+}
+
+.ht-kv {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ht-kv-sep {
+  opacity: 0.72;
+  font-weight: 400;
+}
+
 /* Hash Table */
 .ht-stage {
   display: grid;

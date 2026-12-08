@@ -23,7 +23,7 @@
         <button class="tab" role="tab" aria-selected="false" data-tab="linkedlist">Linked List</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="bst">Binary Search Tree</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="heap">Heap</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="hashtable">Hash Table</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="hashtable">Hash Table / Map</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="sorting">Sorting</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="searching">Searching</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="pathfinding">Pathfinding</button>
@@ -170,19 +170,26 @@
       </article>
     </section>
 
-    <!-- Hash Table -->
+    <!-- Hash Table / Hash Map -->
     <section id="tab-hashtable" class="tab-panel" role="tabpanel">
       <article class="panel">
         <div class="panel-head">
           <div>
-            <h2>Hash Table</h2>
+            <h2>Hash Table &amp; Hash Map <span id="htKindBadge" class="badge">Hash Map</span></h2>
             <p class="meta">
-              Hash: <code>key mod M</code> &middot; Avg Lookup/Insert: <code>O(1)</code>
-              &middot; Items: <strong id="htCount">0</strong> &middot; Load Factor: <strong id="htLoad">0.00</strong>
+              Hash: <code id="htFormula">polyHash(key) mod M</code> &middot; Avg Put/Get/Delete: <code>O(1)</code>
+              &middot; Entries: <strong id="htCount">0</strong> &middot; Load Factor: <strong id="htLoad">0.00</strong>
             </p>
           </div>
         </div>
         <form id="htForm" class="controls">
+          <label class="inline-field">
+            <span>Type</span>
+            <select id="htKind" aria-label="Hash structure type">
+              <option value="map" selected>Hash Map (Key → Value)</option>
+              <option value="table">Hash Table (Keys)</option>
+            </select>
+          </label>
           <label class="inline-field">
             <span>Strategy</span>
             <select id="htMode" aria-label="Collision strategy">
@@ -199,14 +206,15 @@
               <option value="13">13</option>
             </select>
           </label>
-          <input id="htInput" type="number" placeholder="Key (int)" aria-label="Hash table key" />
-          <button type="submit" id="htInsert">Insert</button>
-          <button type="button" id="htSearch" class="btn-secondary">Search</button>
-          <button type="button" id="htDelete" class="btn-secondary">Delete</button>
+          <input id="htInput" type="text" class="key-input" placeholder="Key (e.g. apple)" aria-label="Hash key" />
+          <input id="htValue" type="text" class="key-input" placeholder="Value (e.g. 5)" aria-label="Hash map value" />
+          <button type="submit" id="htInsert">Put</button>
+          <button type="button" id="htSearch" class="btn-secondary">Get</button>
+          <button type="button" id="htDelete" class="btn-secondary">Remove</button>
           <button type="button" id="htSample" class="btn-ghost">Sample</button>
           <button type="button" id="htClear" class="btn-danger">Clear</button>
         </form>
-        <p id="htStatus" class="status" aria-live="polite">Insert integer keys to see hashing and collision resolution.</p>
+        <p id="htStatus" class="status" aria-live="polite">Put key-value pairs to see hashing, updates, and collision resolution.</p>
         <div id="htView" class="stage ht-stage"></div>
       </article>
     </section>

@@ -1098,8 +1098,9 @@ heapClearBtn.addEventListener("click", () => {
   renderHeap();
 });
 
-/* ================= Hash Table ================= */
+/* ================= Hash Table & Hash Map ================= */
 const HT_TOMBSTONE = Symbol("DEL");
+let htKindVal = "map";
 let htModeVal = "chaining";
 let htCap = 11;
 let htBuckets = Array.from({ length: htCap }, () => []);
@@ -1107,16 +1108,33 @@ let htSlots = Array(htCap).fill(null);
 let htAnimId = 0;
 
 const htForm = document.getElementById("htForm");
+const htKind = document.getElementById("htKind");
+const htKindBadge = document.getElementById("htKindBadge");
+const htFormula = document.getElementById("htFormula");
 const htMode = document.getElementById("htMode");
 const htCapacity = document.getElementById("htCapacity");
 const htInput = document.getElementById("htInput");
+const htValue = document.getElementById("htValue");
+const htInsertBtn = document.getElementById("htInsert");
+const htSearchBtn = document.getElementById("htSearch");
+const htDeleteBtn = document.getElementById("htDelete");
 const htCountEl = document.getElementById("htCount");
 const htLoadEl = document.getElementById("htLoad");
 const htStatus = document.getElementById("htStatus");
 const htView = document.getElementById("htView");
 
-function htHash(key) {
-  return ((key % htCap) + htCap) % htCap;
+function htHashInfo(key) {
+  const str = String(key);
+  if (/^-?\d+$/.test(str)) {
+    const n = Number(str);
+    const idx = ((n % htCap) + htCap) % htCap;
+    return { rawHash: n, idx };
+  }
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return { rawHash: hash, idx: hash % htCap };
 }
 
 function htItemCount() {
@@ -1132,30 +1150,62 @@ function resetHashTable() {
   htSlots = Array(htCap).fill(null);
 }
 
-function htInsertSync(key) {
-  const idx = htHash(key);
+function syncHashKindUI() {
+  const isMap = htKindVal === "map";
+  htKindBadge.textContent = isMap ? "Hash Map" : "Hash Table";
+  htFormula.textContent = isMap ? "polyHash(key) mod M" : "key mod M";
+  htValue.hidden = !isMap;
+  htInput.placeholder = isMap ? "Key (e.g. apple)" : "Key (int or text)";
+  htInsertBtn.textContent = isMap ? "Put" : "Insert";
+  htSearchBtn.textContent = isMap ? "Get" : "Search";
+  htDeleteBtn.textContent = isMap ? "Remove" : "Delete";
+}
+
+function htPutSync(key, value = null) {
+  const { rawHash, idx } = htHashInfo(key);
   if (htModeVal === "chaining") {
-    if (htBuckets[idx].includes(key)) return { ok: false, idx, reason: "duplicate" };
-    htBuckets[idx].push(key);
-    return { ok: true, idx, probes: 1 };
+    const existing = htBuckets[idx].find((entry) => entry.key === key);
+    if (existing) {
+      if (htKindVal === "map") {
+        existing.value = value;
+        return { ok: true, updated: true, idx, rawHash, probes: 1 };
+      }
+      return { ok: false, idx, rawHash, reason: "duplicate" };
+    }
+    htBuckets[idx].push({ key, value });
+    return { ok: true, updated: false, idx, rawHash, probes: 1 };
   }
+
   let firstTombstone = -1;
   for (let step = 0; step < htCap; step++) {
     const pos = (idx + step) % htCap;
     const slot = htSlots[pos];
-    if (slot === key) return { ok: false, idx: pos, reason: "duplicate" };
+    if (slot && slot !== HT_TOMBSTONE && slot.key === key) {
+      if (htKindVal === "map") {
+        slot.value = value;
+        return { ok: true, updated: true, idx: pos, rawHash, probes: step + 1 };
+      }
+      return { ok: false, idx: pos, rawHash, reason: "duplicate" };
+    }
     if (slot === HT_TOMBSTONE && firstTombstone === -1) firstTombstone = pos;
     if (slot === null) {
       const target = firstTombstone !== -1 ? firstTombstone : pos;
-      htSlots[target] = key;
-      return { ok: true, idx: target, probes: step + 1 };
+      htSlots[target] = { key, value };
+      return { ok: true, updated: false, idx: target, rawHash, probes: step + 1 };
     }
   }
   if (firstTombstone !== -1) {
-    htSlots[firstTombstone] = key;
-    return { ok: true, idx: firstTombstone, probes: htCap };
+    htSlots[firstTombstone] = { key, value };
+    return { ok: true, updated: false, idx: firstTombstone, rawHash, probes: htCap };
   }
-  return { ok: false, idx, reason: "full" };
+  return { ok: false, idx, rawHash, reason: "full" };
+}
+
+function formatHtEntry(entry) {
+  if (htKindVal === "map") {
+    return `${entry.key}: ${entry.value}`;
+  }
+  return entry.key;
 }
 
 function renderHashTable(state = {}) {
@@ -1184,12 +1234,12 @@ function renderHashTable(state = {}) {
       if (bucket.length === 0) {
         entries.innerHTML = '<span class="ht-empty">empty</span>';
       } else {
-        bucket.forEach((val, j) => {
+        bucket.forEach((entry, j) => {
           const item = document.createElement("span");
           item.className = "ht-item";
-          if (i === foundBucket && val === foundKey) item.classList.add("found");
-          else if (i === activeBucket && val === activeKey) item.classList.add("active");
-          item.textContent = String(val);
+          if (i === foundBucket && entry.key === foundKey) item.classList.add("found");
+          else if (i === activeBucket && entry.key === activeKey) item.classList.add("active");
+          item.textContent = formatHtEntry(entry);
           entries.appendChild(item);
           if (j < bucket.length - 1) {
             const arrow = document.createElement("span");
@@ -1210,7 +1260,7 @@ function renderHashTable(state = {}) {
         item.className = "ht-item";
         if (i === foundBucket) item.classList.add("found");
         else if (i === activeBucket) item.classList.add("active");
-        item.textContent = String(slot);
+        item.textContent = formatHtEntry(slot);
         entries.appendChild(item);
       }
     }
@@ -1222,67 +1272,87 @@ function renderHashTable(state = {}) {
 
 function loadHashSample() {
   resetHashTable();
-  [12, 23, 34, 7, 18, 41, 52].forEach((k) => htInsertSync(k));
-  setStatus(htStatus, `Loaded sample keys with ${htModeVal === "chaining" ? "Separate Chaining" : "Linear Probing"} (M=${htCap}).`);
+  syncHashKindUI();
+  if (htKindVal === "map") {
+    [
+      ["apple", "12"],
+      ["banana", "7"],
+      ["cherry", "19"],
+      ["date", "4"],
+      ["grape", "25"],
+      ["mango", "31"]
+    ].forEach(([k, v]) => htPutSync(k, v));
+    setStatus(htStatus, `Loaded sample Hash Map entries (${htModeVal === "chaining" ? "Separate Chaining" : "Linear Probing"}, M=${htCap}).`);
+  } else {
+    ["12", "23", "34", "7", "18", "41", "52"].forEach((k) => htPutSync(k, null));
+    setStatus(htStatus, `Loaded sample Hash Table keys (${htModeVal === "chaining" ? "Separate Chaining" : "Linear Probing"}, M=${htCap}).`);
+  }
   renderHashTable();
 }
 
 htForm.addEventListener("submit", (e) => {
   e.preventDefault();
   htAnimId++;
-  const raw = parseNumberInput(htInput);
-  if (raw === null || !Number.isInteger(raw)) {
-    setStatus(htStatus, "Enter a valid integer key.", "warn");
+  const key = htInput.value.trim();
+  if (!key) {
+    setStatus(htStatus, "Enter a key first.", "warn");
     htInput.focus();
     return;
   }
-  const h = htHash(raw);
-  const res = htInsertSync(raw);
+  const val = htKindVal === "map" ? (htValue.value.trim() || "null") : null;
+  const hInfo = htHashInfo(key);
+  const res = htPutSync(key, val);
   htInput.value = "";
+  htValue.value = "";
   htInput.focus();
 
   if (res.ok) {
-    const msg = htModeVal === "chaining"
-      ? `Inserted ${raw} into bucket [${res.idx}] (${raw} mod ${htCap} = ${h}).`
-      : `Inserted ${raw} at slot [${res.idx}] (hash=${h}, probes=${res.probes}).`;
-    setStatus(htStatus, msg, "ok");
-    renderHashTable({ foundBucket: res.idx, foundKey: raw });
+    const action = res.updated ? "Updated" : (htKindVal === "map" ? "Put" : "Inserted");
+    const entryLabel = htKindVal === "map" ? `"${key}" → ${val}` : `"${key}"`;
+    const detail = htModeVal === "chaining"
+      ? `bucket [${res.idx}] (hash=${hInfo.rawHash} mod ${htCap} = ${hInfo.idx})`
+      : `slot [${res.idx}] (hash=${hInfo.idx}, probes=${res.probes})`;
+    setStatus(htStatus, `${action} ${entryLabel} at ${detail}.`, "ok");
+    renderHashTable({ foundBucket: res.idx, foundKey: key });
   } else if (res.reason === "duplicate") {
-    setStatus(htStatus, `Key ${raw} already exists at [${res.idx}].`, "warn");
-    renderHashTable({ activeBucket: res.idx, activeKey: raw });
+    setStatus(htStatus, `Key "${key}" already exists at [${res.idx}].`, "warn");
+    renderHashTable({ activeBucket: res.idx, activeKey: key });
   } else {
-    setStatus(htStatus, "Hash table is full! Increase bucket count or delete keys.", "warn");
+    setStatus(htStatus, "Table is full! Increase bucket count or remove entries.", "warn");
     renderHashTable();
   }
 });
 
-document.getElementById("htSearch").addEventListener("click", async () => {
-  const raw = parseNumberInput(htInput);
-  if (raw === null || !Number.isInteger(raw)) {
-    setStatus(htStatus, "Enter an integer key to search.", "warn");
+htSearchBtn.addEventListener("click", async () => {
+  const key = htInput.value.trim();
+  if (!key) {
+    setStatus(htStatus, "Enter a key to look up.", "warn");
     htInput.focus();
     return;
   }
   const runId = ++htAnimId;
-  const h = htHash(raw);
-  setStatus(htStatus, `Searching for ${raw} starting at bucket [${h}]...`);
+  const { rawHash, idx: h } = htHashInfo(key);
+  setStatus(htStatus, `Looking up "${key}" starting at bucket [${h}] (hash=${rawHash})...`);
 
   if (htModeVal === "chaining") {
     const bucket = htBuckets[h];
     renderHashTable({ activeBucket: h });
-    await sleep(340);
+    await sleep(320);
     for (let j = 0; j < bucket.length; j++) {
       if (runId !== htAnimId) return;
-      renderHashTable({ activeBucket: h, activeKey: bucket[j] });
-      await sleep(320);
-      if (bucket[j] === raw) {
-        renderHashTable({ foundBucket: h, foundKey: raw });
-        setStatus(htStatus, `Found ${raw} in bucket [${h}] after ${j + 1} comparison(s).`, "ok");
+      renderHashTable({ activeBucket: h, activeKey: bucket[j].key });
+      await sleep(300);
+      if (bucket[j].key === key) {
+        renderHashTable({ foundBucket: h, foundKey: key });
+        const msg = htKindVal === "map"
+          ? `Found "${key}" → ${bucket[j].value} in bucket [${h}] (${j + 1} step(s)).`
+          : `Found "${key}" in bucket [${h}] (${j + 1} step(s)).`;
+        setStatus(htStatus, msg, "ok");
         return;
       }
     }
     renderHashTable();
-    setStatus(htStatus, `Key ${raw} not found in bucket [${h}].`, "warn");
+    setStatus(htStatus, `Key "${key}" not found in bucket [${h}].`, "warn");
     return;
   }
 
@@ -1290,36 +1360,40 @@ document.getElementById("htSearch").addEventListener("click", async () => {
     if (runId !== htAnimId) return;
     const pos = (h + step) % htCap;
     renderHashTable({ activeBucket: pos });
-    await sleep(320);
-    if (htSlots[pos] === raw) {
+    await sleep(300);
+    const slot = htSlots[pos];
+    if (slot && slot !== HT_TOMBSTONE && slot.key === key) {
       renderHashTable({ foundBucket: pos });
-      setStatus(htStatus, `Found ${raw} at slot [${pos}] in ${step + 1} probe(s).`, "ok");
+      const msg = htKindVal === "map"
+        ? `Found "${key}" → ${slot.value} at slot [${pos}] (${step + 1} probe(s)).`
+        : `Found "${key}" at slot [${pos}] (${step + 1} probe(s)).`;
+      setStatus(htStatus, msg, "ok");
       return;
     }
-    if (htSlots[pos] === null) break;
+    if (slot === null) break;
   }
   if (runId !== htAnimId) return;
   renderHashTable();
-  setStatus(htStatus, `Key ${raw} not found.`, "warn");
+  setStatus(htStatus, `Key "${key}" not found.`, "warn");
 });
 
-document.getElementById("htDelete").addEventListener("click", () => {
+htDeleteBtn.addEventListener("click", () => {
   htAnimId++;
-  const raw = parseNumberInput(htInput);
-  if (raw === null || !Number.isInteger(raw)) {
-    setStatus(htStatus, "Enter an integer key to delete.", "warn");
+  const key = htInput.value.trim();
+  if (!key) {
+    setStatus(htStatus, "Enter a key to remove.", "warn");
     htInput.focus();
     return;
   }
-  const h = htHash(raw);
+  const { idx: h } = htHashInfo(key);
   if (htModeVal === "chaining") {
-    const idx = htBuckets[h].indexOf(raw);
+    const idx = htBuckets[h].findIndex((e) => e.key === key);
     if (idx !== -1) {
       htBuckets[h].splice(idx, 1);
       htInput.value = "";
-      setStatus(htStatus, `Deleted ${raw} from bucket [${h}].`, "ok");
+      setStatus(htStatus, `Removed "${key}" from bucket [${h}].`, "ok");
     } else {
-      setStatus(htStatus, `Key ${raw} not found in bucket [${h}].`, "warn");
+      setStatus(htStatus, `Key "${key}" not found in bucket [${h}].`, "warn");
     }
     renderHashTable();
     return;
@@ -1327,17 +1401,23 @@ document.getElementById("htDelete").addEventListener("click", () => {
 
   for (let step = 0; step < htCap; step++) {
     const pos = (h + step) % htCap;
-    if (htSlots[pos] === null) break;
-    if (htSlots[pos] === raw) {
+    const slot = htSlots[pos];
+    if (slot === null) break;
+    if (slot !== HT_TOMBSTONE && slot.key === key) {
       htSlots[pos] = HT_TOMBSTONE;
       htInput.value = "";
-      setStatus(htStatus, `Deleted ${raw} from slot [${pos}] (marked DEL tombstone).`, "ok");
+      setStatus(htStatus, `Removed "${key}" from slot [${pos}] (marked DEL tombstone).`, "ok");
       renderHashTable({ activeBucket: pos });
       return;
     }
   }
-  setStatus(htStatus, `Key ${raw} not found.`, "warn");
+  setStatus(htStatus, `Key "${key}" not found.`, "warn");
   renderHashTable();
+});
+
+htKind.addEventListener("change", () => {
+  htKindVal = htKind.value;
+  loadHashSample();
 });
 
 htMode.addEventListener("change", () => {
@@ -1354,7 +1434,7 @@ document.getElementById("htSample").addEventListener("click", loadHashSample);
 
 document.getElementById("htClear").addEventListener("click", () => {
   resetHashTable();
-  setStatus(htStatus, "Cleared hash table.");
+  setStatus(htStatus, `Cleared ${htKindVal === "map" ? "Hash Map" : "Hash Table"}.`);
   renderHashTable();
 });
 
