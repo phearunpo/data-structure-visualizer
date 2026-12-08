@@ -596,6 +596,58 @@ select:focus-visible {
 .dot-sorted { background: var(--sorted); }
 .dot-dim { background: #cbd5e1; }
 
+.wide-input {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.sort-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.pseudocode-panel {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pseudocode-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.pseudocode-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.pseudocode-list li {
+  padding: 2px 6px;
+  border-radius: 5px;
+  transition: background-color 0.12s ease;
+  white-space: pre-wrap;
+}
+
+.pseudocode-list li.active-line {
+  background: rgba(245, 158, 11, 0.25);
+  color: var(--text);
+  font-weight: 700;
+}
+
 .sort-bars {
   height: 260px;
   display: flex;
@@ -702,7 +754,8 @@ select:focus-visible {
 }
 
 @media (max-width: 820px) {
-  .grid-two {
+  .grid-two,
+  .sort-layout {
     grid-template-columns: 1fr;
   }
 }

@@ -836,13 +836,57 @@ const SORT_META = {
   quick: "Quick Sort \u00B7 Avg Time: <code>O(n log n)</code>, Worst <code>O(n\u00B2)</code> \u00B7 Space: <code>O(log n)</code>"
 };
 
+const SORT_PSEUDOCODE = {
+  bubble: [
+    "for i = 0 to n - 1:",
+    "  swapped = false",
+    "  for j = 0 to n - i - 2:",
+    "    if arr[j] > arr[j + 1]:",
+    "      swap(arr[j], arr[j + 1])",
+    "  if not swapped: break"
+  ],
+  selection: [
+    "for i = 0 to n - 1:",
+    "  minIdx = i",
+    "  for j = i + 1 to n - 1:",
+    "    if arr[j] < arr[minIdx]: minIdx = j",
+    "  if minIdx != i: swap(arr[i], arr[minIdx])"
+  ],
+  insertion: [
+    "for i = 1 to n - 1:",
+    "  key = arr[i]; j = i - 1",
+    "  while j >= 0 and arr[j] > key:",
+    "    arr[j + 1] = arr[j]; j--",
+    "  arr[j + 1] = key"
+  ],
+  merge: [
+    "mergeSort(l, r):",
+    "  mid = floor((l + r) / 2)",
+    "  mergeSort(l, mid); mergeSort(mid + 1, r)",
+    "  compare left[i] and right[j]",
+    "  write smaller element to arr[k]",
+    "  copy remaining elements"
+  ],
+  quick: [
+    "partition(low, high):",
+    "  pivot = arr[high]; i = low - 1",
+    "  for j = low to high - 1:",
+    "    if arr[j] < pivot: i++; swap(arr[i], arr[j])",
+    "  swap(arr[i + 1], arr[high])",
+    "  recurse(low, p - 1); recurse(p + 1, high)"
+  ]
+};
+
 let sortArr = [];
 let sortRunId = 0;
 let isSorting = false;
+let isSortPaused = false;
+let sortStepResolver = null;
 let comparisons = 0;
 let swaps = 0;
 
 const sortAlgo = document.getElementById("sortAlgo");
+const sortPreset = document.getElementById("sortPreset");
 const sortSize = document.getElementById("sortSize");
 const sortSizeVal = document.getElementById("sortSizeVal");
 const sortSpeed = document.getElementById("sortSpeed");
@@ -851,13 +895,56 @@ const sortComparisonsEl = document.getElementById("sortComparisons");
 const sortSwapsEl = document.getElementById("sortSwaps");
 const sortStatus = document.getElementById("sortStatus");
 const sortView = document.getElementById("sortView");
+const sortPseudocode = document.getElementById("sortPseudocode");
+const sortCustomForm = document.getElementById("sortCustomForm");
+const sortCustomInput = document.getElementById("sortCustomInput");
 const generateBtn = document.getElementById("generate");
 const sortBtn = document.getElementById("sort");
+const sortPauseBtn = document.getElementById("sortPause");
+const sortStepBtn = document.getElementById("sortStep");
 const sortStopBtn = document.getElementById("sortStop");
+
+function renderPseudocode(algo, activeLine = -1) {
+  const lines = SORT_PSEUDOCODE[algo] || [];
+  sortPseudocode.innerHTML = "";
+  lines.forEach((line, idx) => {
+    const li = document.createElement("li");
+    li.textContent = line;
+    if (idx === activeLine) li.classList.add("active-line");
+    sortPseudocode.appendChild(li);
+  });
+}
 
 function getSortDelay() {
   const speed = Number(sortSpeed.value);
   return Math.max(8, Math.round(260 - speed * 2.5));
+}
+
+function releaseSortWait() {
+  if (sortStepResolver) {
+    const resolve = sortStepResolver;
+    sortStepResolver = null;
+    resolve();
+  }
+}
+
+async function waitSortStep(runId) {
+  if (runId !== sortRunId) return false;
+  if (isSortPaused) {
+    await new Promise((resolve) => {
+      sortStepResolver = resolve;
+    });
+    return runId === sortRunId;
+  }
+  await sleep(getSortDelay());
+  if (runId !== sortRunId) return false;
+  if (isSortPaused) {
+    await new Promise((resolve) => {
+      sortStepResolver = resolve;
+    });
+    return runId === sortRunId;
+  }
+  return true;
 }
 
 function updateSortMetrics() {
@@ -867,18 +954,30 @@ function updateSortMetrics() {
 
 function setSortingUI(active) {
   isSorting = active;
+  if (!active) {
+    isSortPaused = false;
+    releaseSortWait();
+  }
   sortBtn.disabled = active;
   sortAlgo.disabled = active;
+  sortPreset.disabled = active;
   sortSize.disabled = active;
+  sortCustomInput.disabled = active;
+  document.getElementById("sortCustomApply").disabled = active;
+  sortPauseBtn.disabled = !active;
+  sortPauseBtn.textContent = isSortPaused ? "Resume" : "Pause";
+  sortStepBtn.disabled = !(active && isSortPaused);
   sortStopBtn.disabled = !active;
 }
 
 function renderSort(state = {}) {
-  const { compare = [], swap = [], pivot = -1, sorted = new Set() } = state;
+  const { compare = [], swap = [], pivot = -1, sorted = new Set(), line = -1 } = state;
   const compareSet = new Set(compare);
   const swapSet = new Set(swap);
   const maxVal = Math.max(...sortArr, 100);
   const showLabels = sortArr.length <= 24;
+
+  renderPseudocode(sortAlgo.value, line);
 
   sortView.innerHTML = "";
   sortArr.forEach((val, idx) => {
@@ -900,11 +999,30 @@ function generateSortArray() {
   sortRunId++;
   setSortingUI(false);
   const n = Number(sortSize.value);
-  sortArr = Array.from({ length: n }, () => randInt(12, 190));
+  const preset = sortPreset.value;
+
+  if (preset === "reversed") {
+    sortArr = Array.from({ length: n }, (_, i) => Math.round(190 - (i * 170) / Math.max(1, n - 1)));
+  } else if (preset === "nearly") {
+    sortArr = Array.from({ length: n }, (_, i) => Math.round(20 + (i * 170) / Math.max(1, n - 1)));
+    const swapsCount = Math.max(1, Math.floor(n / 6));
+    for (let k = 0; k < swapsCount; k++) {
+      const a = randInt(0, n - 1);
+      const b = Math.min(n - 1, Math.max(0, a + randInt(-2, 2)));
+      [sortArr[a], sortArr[b]] = [sortArr[b], sortArr[a]];
+    }
+  } else if (preset === "few") {
+    const palette = [25, 65, 110, 155, 190];
+    sortArr = Array.from({ length: n }, () => palette[randInt(0, palette.length - 1)]);
+  } else {
+    sortArr = Array.from({ length: n }, () => randInt(12, 190));
+  }
+
   comparisons = 0;
   swaps = 0;
   updateSortMetrics();
-  setStatus(sortStatus, `Generated ${n} random values. Click Sort to begin.`);
+  const presetLabel = sortPreset.options[sortPreset.selectedIndex].text;
+  setStatus(sortStatus, `Generated ${n} values (${presetLabel}). Click Sort to begin.`);
   renderSort();
 }
 
@@ -914,24 +1032,23 @@ async function bubbleSort(runId) {
   for (let i = 0; i < n; i++) {
     let swapped = false;
     for (let j = 0; j < n - i - 1; j++) {
-      if (runId !== sortRunId) return false;
       comparisons++;
       updateSortMetrics();
-      renderSort({ compare: [j, j + 1], sorted });
-      await sleep(getSortDelay());
-      if (runId !== sortRunId) return false;
+      renderSort({ compare: [j, j + 1], sorted, line: 3 });
+      if (!(await waitSortStep(runId))) return false;
 
       if (sortArr[j] > sortArr[j + 1]) {
         [sortArr[j], sortArr[j + 1]] = [sortArr[j + 1], sortArr[j]];
         swaps++;
         swapped = true;
         updateSortMetrics();
-        renderSort({ swap: [j, j + 1], sorted });
-        await sleep(getSortDelay());
+        renderSort({ swap: [j, j + 1], sorted, line: 4 });
+        if (!(await waitSortStep(runId))) return false;
       }
     }
     sorted.add(n - 1 - i);
     if (!swapped) {
+      renderSort({ sorted, line: 5 });
       for (let k = 0; k < n - i - 1; k++) sorted.add(k);
       break;
     }
@@ -945,20 +1062,18 @@ async function selectionSort(runId) {
   for (let i = 0; i < n; i++) {
     let minIdx = i;
     for (let j = i + 1; j < n; j++) {
-      if (runId !== sortRunId) return false;
       comparisons++;
       updateSortMetrics();
-      renderSort({ compare: [minIdx, j], pivot: minIdx, sorted });
-      await sleep(getSortDelay());
+      renderSort({ compare: [minIdx, j], pivot: minIdx, sorted, line: 3 });
+      if (!(await waitSortStep(runId))) return false;
       if (sortArr[j] < sortArr[minIdx]) minIdx = j;
     }
-    if (runId !== sortRunId) return false;
     if (minIdx !== i) {
       [sortArr[i], sortArr[minIdx]] = [sortArr[minIdx], sortArr[i]];
       swaps++;
       updateSortMetrics();
-      renderSort({ swap: [i, minIdx], sorted });
-      await sleep(getSortDelay());
+      renderSort({ swap: [i, minIdx], sorted, line: 4 });
+      if (!(await waitSortStep(runId))) return false;
     }
     sorted.add(i);
   }
@@ -972,17 +1087,16 @@ async function insertionSort(runId) {
     const key = sortArr[i];
     let j = i - 1;
     while (j >= 0) {
-      if (runId !== sortRunId) return false;
       comparisons++;
       updateSortMetrics();
-      renderSort({ compare: [j, j + 1], sorted });
-      await sleep(getSortDelay());
+      renderSort({ compare: [j, j + 1], sorted, line: 2 });
+      if (!(await waitSortStep(runId))) return false;
       if (sortArr[j] > key) {
         sortArr[j + 1] = sortArr[j];
         swaps++;
         updateSortMetrics();
-        renderSort({ swap: [j, j + 1], sorted });
-        await sleep(getSortDelay());
+        renderSort({ swap: [j, j + 1], sorted, line: 3 });
+        if (!(await waitSortStep(runId))) return false;
         j--;
       } else {
         break;
@@ -990,6 +1104,7 @@ async function insertionSort(runId) {
     }
     sortArr[j + 1] = key;
     sorted.add(i);
+    renderSort({ sorted, line: 4 });
   }
   return true;
 }
@@ -1003,11 +1118,10 @@ async function mergeSort(runId) {
     let k = l;
 
     while (i < left.length && j < right.length) {
-      if (runId !== sortRunId) return false;
       comparisons++;
       updateSortMetrics();
-      renderSort({ compare: [l + i, m + 1 + j] });
-      await sleep(getSortDelay());
+      renderSort({ compare: [l + i, m + 1 + j], line: 3 });
+      if (!(await waitSortStep(runId))) return false;
       if (left[i] <= right[j]) {
         sortArr[k] = left[i++];
       } else {
@@ -1015,28 +1129,26 @@ async function mergeSort(runId) {
       }
       swaps++;
       updateSortMetrics();
-      renderSort({ swap: [k] });
-      await sleep(getSortDelay());
+      renderSort({ swap: [k], line: 4 });
+      if (!(await waitSortStep(runId))) return false;
       k++;
     }
 
     while (i < left.length) {
-      if (runId !== sortRunId) return false;
       sortArr[k] = left[i++];
       swaps++;
       updateSortMetrics();
-      renderSort({ swap: [k] });
-      await sleep(getSortDelay());
+      renderSort({ swap: [k], line: 5 });
+      if (!(await waitSortStep(runId))) return false;
       k++;
     }
 
     while (j < right.length) {
-      if (runId !== sortRunId) return false;
       sortArr[k] = right[j++];
       swaps++;
       updateSortMetrics();
-      renderSort({ swap: [k] });
-      await sleep(getSortDelay());
+      renderSort({ swap: [k], line: 5 });
+      if (!(await waitSortStep(runId))) return false;
       k++;
     }
     return true;
@@ -1062,29 +1174,27 @@ async function quickSort(runId) {
     let i = low - 1;
 
     for (let j = low; j < high; j++) {
-      if (runId !== sortRunId) return -1;
       comparisons++;
       updateSortMetrics();
-      renderSort({ compare: [j], pivot: high, sorted });
-      await sleep(getSortDelay());
+      renderSort({ compare: [j], pivot: high, sorted, line: 3 });
+      if (!(await waitSortStep(runId))) return -1;
       if (sortArr[j] < pivotVal) {
         i++;
         if (i !== j) {
           [sortArr[i], sortArr[j]] = [sortArr[j], sortArr[i]];
           swaps++;
           updateSortMetrics();
-          renderSort({ swap: [i, j], pivot: high, sorted });
-          await sleep(getSortDelay());
+          renderSort({ swap: [i, j], pivot: high, sorted, line: 3 });
+          if (!(await waitSortStep(runId))) return -1;
         }
       }
     }
-    if (runId !== sortRunId) return -1;
     if (i + 1 !== high) {
       [sortArr[i + 1], sortArr[high]] = [sortArr[high], sortArr[i + 1]];
       swaps++;
       updateSortMetrics();
-      renderSort({ swap: [i + 1, high], sorted });
-      await sleep(getSortDelay());
+      renderSort({ swap: [i + 1, high], sorted, line: 4 });
+      if (!(await waitSortStep(runId))) return -1;
     }
     sorted.add(i + 1);
     return i + 1;
@@ -1107,14 +1217,60 @@ async function quickSort(runId) {
 
 sortAlgo.addEventListener("change", () => {
   sortComplexity.innerHTML = SORT_META[sortAlgo.value];
+  renderPseudocode(sortAlgo.value);
 });
+
+sortPreset.addEventListener("change", generateSortArray);
 
 sortSize.addEventListener("input", () => {
   sortSizeVal.textContent = sortSize.value;
   generateSortArray();
 });
 
+sortCustomForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (isSorting) return;
+  const nums = sortCustomInput.value
+    .split(/[\s,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n > 0);
+
+  if (nums.length < 2 || nums.length > 45) {
+    setStatus(sortStatus, "Enter between 2 and 45 positive numbers (comma or space separated).", "warn");
+    return;
+  }
+  sortRunId++;
+  sortArr = nums;
+  sortSize.value = String(Math.max(8, Math.min(45, nums.length)));
+  sortSizeVal.textContent = String(nums.length);
+  comparisons = 0;
+  swaps = 0;
+  updateSortMetrics();
+  setStatus(sortStatus, `Loaded custom array of ${nums.length} values.`, "ok");
+  renderSort();
+});
+
 generateBtn.addEventListener("click", generateSortArray);
+
+sortPauseBtn.addEventListener("click", () => {
+  if (!isSorting) return;
+  isSortPaused = !isSortPaused;
+  sortPauseBtn.textContent = isSortPaused ? "Resume" : "Pause";
+  sortStepBtn.disabled = !isSortPaused;
+  if (isSortPaused) {
+    setStatus(sortStatus, "Paused. Click Step to advance one frame or Resume to continue.");
+  } else {
+    setStatus(sortStatus, "Resumed sorting...");
+    releaseSortWait();
+  }
+});
+
+sortStepBtn.addEventListener("click", () => {
+  if (!isSorting || !isSortPaused) return;
+  releaseSortWait();
+});
 
 sortStopBtn.addEventListener("click", () => {
   sortRunId++;

@@ -159,6 +159,16 @@
           </label>
 
           <label class="inline-field">
+            <span>Preset</span>
+            <select id="sortPreset" aria-label="Array preset">
+              <option value="random">Random</option>
+              <option value="nearly">Nearly Sorted</option>
+              <option value="reversed">Reversed</option>
+              <option value="few">Few Unique</option>
+            </select>
+          </label>
+
+          <label class="inline-field">
             <span>Size (<strong id="sortSizeVal">20</strong>)</span>
             <input id="sortSize" type="range" min="8" max="45" value="20" aria-label="Array size" />
           </label>
@@ -170,8 +180,15 @@
 
           <button type="button" id="generate" class="btn-secondary">Generate</button>
           <button type="button" id="sort">Sort</button>
+          <button type="button" id="sortPause" class="btn-ghost" disabled>Pause</button>
+          <button type="button" id="sortStep" class="btn-ghost" disabled>Step</button>
           <button type="button" id="sortStop" class="btn-danger" disabled>Stop</button>
         </div>
+
+        <form id="sortCustomForm" class="controls sub-controls">
+          <input id="sortCustomInput" type="text" class="wide-input" placeholder="Custom numbers, e.g. 42, 15, 88, 7, 30" aria-label="Custom array values" />
+          <button type="submit" id="sortCustomApply" class="btn-ghost">Apply Custom</button>
+        </form>
 
         <div class="legend">
           <span><i class="dot dot-default"></i>Unsorted</span>
@@ -182,7 +199,13 @@
         </div>
 
         <p id="sortStatus" class="status" aria-live="polite">Choose an algorithm and click Sort.</p>
-        <div id="sortView" class="stage sort-bars"></div>
+        <div class="sort-layout">
+          <div id="sortView" class="stage sort-bars"></div>
+          <aside class="pseudocode-panel" aria-label="Algorithm pseudocode">
+            <div class="pseudocode-title">Pseudocode</div>
+            <ol id="sortPseudocode" class="pseudocode-list"></ol>
+          </aside>
+        </div>
       </article>
     </section>
 
