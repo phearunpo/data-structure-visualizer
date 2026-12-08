@@ -2011,6 +2011,305 @@ searchForm.addEventListener("submit", async (e) => {
   setSearchingUI(false);
 });
 
+/* ================= Graph & Pathfinding ================= */
+const PF_ROWS = 12;
+const PF_COLS = 24;
+const PF_META = {
+  bfs: "BFS \u00B7 Time: <code>O(V + E)</code> \u00B7 Shortest path on unweighted grids",
+  dfs: "DFS \u00B7 Time: <code>O(V + E)</code> \u00B7 Explores deep first (not guaranteed shortest)",
+  dijkstra: "Dijkstra's Algorithm \u00B7 Time: <code>O((V + E) log V)</code> \u00B7 Shortest path with weights"
+};
+
+let pfStart = { r: 5, c: 3 };
+let pfEnd = { r: 5, c: 20 };
+let pfWalls = new Set();
+let pfWeights = new Set();
+let pfVisitedSet = new Set();
+let pfPathSet = new Set();
+let pfRunId = 0;
+let pfIsDrawing = false;
+
+const pfAlgo = document.getElementById("pfAlgo");
+const pfBrush = document.getElementById("pfBrush");
+const pfComplexity = document.getElementById("pfComplexity");
+const pfVisitedEl = document.getElementById("pfVisited");
+const pfCostEl = document.getElementById("pfCost");
+const pfStatus = document.getElementById("pfStatus");
+const pfGridHost = document.getElementById("pfGrid");
+const pfRunBtn = document.getElementById("pfRun");
+const pfStopBtn = document.getElementById("pfStop");
+
+const pfKey = (r, c) => `${r},${c}`;
+
+function setPathfindingUI(active) {
+  pfRunBtn.disabled = active;
+  pfAlgo.disabled = active;
+  pfStopBtn.disabled = !active;
+}
+
+function applyBrush(r, c, isClick = false) {
+  const k = pfKey(r, c);
+  const startK = pfKey(pfStart.r, pfStart.c);
+  const endK = pfKey(pfEnd.r, pfEnd.c);
+  const brush = pfBrush.value;
+
+  if (brush === "start") {
+    if (k === endK) return;
+    pfWalls.delete(k);
+    pfWeights.delete(k);
+    pfStart = { r, c };
+    clearPathOnly();
+    return;
+  }
+  if (brush === "end") {
+    if (k === startK) return;
+    pfWalls.delete(k);
+    pfWeights.delete(k);
+    pfEnd = { r, c };
+    clearPathOnly();
+    return;
+  }
+  if (k === startK || k === endK) return;
+
+  if (brush === "wall") {
+    pfWeights.delete(k);
+    if (isClick && pfWalls.has(k)) pfWalls.delete(k);
+    else pfWalls.add(k);
+  } else if (brush === "weight") {
+    pfWalls.delete(k);
+    if (isClick && pfWeights.has(k)) pfWeights.delete(k);
+    else pfWeights.add(k);
+  }
+  renderPathfindingGrid();
+}
+
+function renderPathfindingGrid() {
+  pfGridHost.innerHTML = "";
+  const grid = document.createElement("div");
+  grid.className = "pf-grid";
+
+  const startK = pfKey(pfStart.r, pfStart.c);
+  const endK = pfKey(pfEnd.r, pfEnd.c);
+
+  for (let r = 0; r < PF_ROWS; r++) {
+    for (let c = 0; c < PF_COLS; c++) {
+      const k = pfKey(r, c);
+      const cell = document.createElement("div");
+      cell.className = "pf-cell";
+
+      if (k === startK) {
+        cell.classList.add("start");
+        cell.textContent = "S";
+      } else if (k === endK) {
+        cell.classList.add("end");
+        cell.textContent = "E";
+      } else {
+        if (pfWalls.has(k)) cell.classList.add("wall");
+        else if (pfWeights.has(k)) {
+          cell.classList.add("weight");
+          cell.textContent = "5";
+        }
+        if (pfVisitedSet.has(k)) cell.classList.add("visited");
+        if (pfPathSet.has(k)) cell.classList.add("path");
+      }
+
+      cell.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        pfIsDrawing = true;
+        applyBrush(r, c, true);
+      });
+      cell.addEventListener("mouseenter", () => {
+        if (pfIsDrawing) applyBrush(r, c, false);
+      });
+
+      grid.appendChild(cell);
+    }
+  }
+  pfGridHost.appendChild(grid);
+}
+
+window.addEventListener("mouseup", () => {
+  pfIsDrawing = false;
+});
+
+function clearPathOnly() {
+  pfRunId++;
+  setPathfindingUI(false);
+  pfVisitedSet.clear();
+  pfPathSet.clear();
+  pfVisitedEl.textContent = "0";
+  pfCostEl.textContent = "0";
+  renderPathfindingGrid();
+}
+
+function pfNeighbors(r, c) {
+  const dirs = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  const out = [];
+  for (const [dr, dc] of dirs) {
+    const nr = r + dr;
+    const nc = c + dc;
+    if (nr >= 0 && nr < PF_ROWS && nc >= 0 && nc < PF_COLS && !pfWalls.has(pfKey(nr, nc))) {
+      out.push({ r: nr, c: nc });
+    }
+  }
+  return out;
+}
+
+async function runPathfinding() {
+  clearPathOnly();
+  const runId = ++pfRunId;
+  setPathfindingUI(true);
+
+  const algo = pfAlgo.value;
+  const startK = pfKey(pfStart.r, pfStart.c);
+  const endK = pfKey(pfEnd.r, pfEnd.c);
+  const parent = new Map();
+  let found = false;
+
+  setStatus(pfStatus, `Running ${pfAlgo.options[pfAlgo.selectedIndex].text}...`);
+
+  if (algo === "bfs" || algo === "dfs") {
+    const frontier = [pfStart];
+    const seen = new Set([startK]);
+
+    while (frontier.length > 0) {
+      if (runId !== pfRunId) return;
+      const curr = algo === "bfs" ? frontier.shift() : frontier.pop();
+      const ck = pfKey(curr.r, curr.c);
+      pfVisitedSet.add(ck);
+      pfVisitedEl.textContent = String(pfVisitedSet.size);
+      renderPathfindingGrid();
+      await sleep(16);
+
+      if (ck === endK) {
+        found = true;
+        break;
+      }
+
+      for (const nb of pfNeighbors(curr.r, curr.c)) {
+        const nk = pfKey(nb.r, nb.c);
+        if (!seen.has(nk)) {
+          seen.add(nk);
+          parent.set(nk, ck);
+          frontier.push(nb);
+        }
+      }
+    }
+  } else {
+    // Dijkstra's Algorithm
+    const dist = new Map([[startK, 0]]);
+    const pq = [{ r: pfStart.r, c: pfStart.c, d: 0 }];
+    const settled = new Set();
+
+    while (pq.length > 0) {
+      if (runId !== pfRunId) return;
+      pq.sort((a, b) => a.d - b.d);
+      const curr = pq.shift();
+      const ck = pfKey(curr.r, curr.c);
+      if (settled.has(ck)) continue;
+      settled.add(ck);
+      pfVisitedSet.add(ck);
+      pfVisitedEl.textContent = String(pfVisitedSet.size);
+      renderPathfindingGrid();
+      await sleep(16);
+
+      if (ck === endK) {
+        found = true;
+        break;
+      }
+
+      for (const nb of pfNeighbors(curr.r, curr.c)) {
+        const nk = pfKey(nb.r, nb.c);
+        if (settled.has(nk)) continue;
+        const stepCost = pfWeights.has(nk) ? 5 : 1;
+        const nd = curr.d + stepCost;
+        if (nd < (dist.get(nk) ?? Infinity)) {
+          dist.set(nk, nd);
+          parent.set(nk, ck);
+          pq.push({ r: nb.r, c: nb.c, d: nd });
+        }
+      }
+    }
+  }
+
+  if (runId !== pfRunId) return;
+  if (!found) {
+    setPathfindingUI(false);
+    setStatus(pfStatus, "No path found! The destination is blocked by walls.", "warn");
+    return;
+  }
+
+  // Reconstruct and animate shortest path
+  const path = [];
+  let cur = endK;
+  let totalCost = 0;
+  while (cur && cur !== startK) {
+    path.push(cur);
+    totalCost += pfWeights.has(cur) ? 5 : 1;
+    cur = parent.get(cur);
+  }
+  path.reverse();
+
+  for (const k of path) {
+    if (runId !== pfRunId) return;
+    pfPathSet.add(k);
+    renderPathfindingGrid();
+    await sleep(24);
+  }
+
+  pfCostEl.textContent = String(totalCost);
+  setPathfindingUI(false);
+  setStatus(
+    pfStatus,
+    `Path found! Visited ${pfVisitedSet.size} cells, path length ${path.length} (total cost ${totalCost}).`,
+    "ok"
+  );
+}
+
+pfAlgo.addEventListener("change", () => {
+  pfComplexity.innerHTML = PF_META[pfAlgo.value];
+  clearPathOnly();
+});
+
+pfRunBtn.addEventListener("click", runPathfinding);
+
+pfStopBtn.addEventListener("click", () => {
+  pfRunId++;
+  setPathfindingUI(false);
+  setStatus(pfStatus, "Pathfinding stopped.", "warn");
+});
+
+document.getElementById("pfRandomWalls").addEventListener("click", () => {
+  clearPathOnly();
+  pfWalls.clear();
+  pfWeights.clear();
+  const startK = pfKey(pfStart.r, pfStart.c);
+  const endK = pfKey(pfEnd.r, pfEnd.c);
+  for (let r = 0; r < PF_ROWS; r++) {
+    for (let c = 0; c < PF_COLS; c++) {
+      const k = pfKey(r, c);
+      if (k === startK || k === endK) continue;
+      const roll = Math.random();
+      if (roll < 0.24) pfWalls.add(k);
+      else if (roll < 0.34) pfWeights.add(k);
+    }
+  }
+  setStatus(pfStatus, "Generated random walls and weighted cells. Click Visualize!");
+  renderPathfindingGrid();
+});
+
+document.getElementById("pfClearPath").addEventListener("click", () => {
+  clearPathOnly();
+  setStatus(pfStatus, "Cleared visited cells and path.");
+});
+
+document.getElementById("pfClearBoard").addEventListener("click", () => {
+  pfWalls.clear();
+  pfWeights.clear();
+  clearPathOnly();
+  setStatus(pfStatus, "Cleared entire board.");
+});
+
 /* ================= Initial Render ================= */
 renderStack();
 renderQueue();
@@ -2020,3 +2319,4 @@ renderHeap();
 loadHashSample();
 generateSortArray();
 generateSearchArray();
+renderPathfindingGrid();

@@ -876,6 +876,85 @@ select:focus-visible {
   min-height: 15px;
 }
 
+.dot-start { background: #10b981; }
+.dot-end { background: #ef4444; }
+.dot-wall { background: #334155; }
+.dot-weight { background: #a855f7; }
+.dot-visited { background: #38bdf8; }
+.dot-path { background: #facc15; }
+
+/* Pathfinding Grid */
+.pf-stage {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+}
+
+.pf-grid {
+  display: grid;
+  grid-template-columns: repeat(24, 26px);
+  gap: 3px;
+  user-select: none;
+}
+
+.pf-cell {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.1s ease;
+}
+
+.pf-cell:hover {
+  transform: scale(1.06);
+}
+
+.pf-cell.wall {
+  background: #334155;
+  border-color: #1e293b;
+}
+
+.pf-cell.weight {
+  background: rgba(168, 85, 247, 0.28);
+  border-color: #a855f7;
+  color: var(--text);
+}
+
+.pf-cell.visited {
+  background: #38bdf8;
+  border-color: #0284c7;
+  color: #0f172a;
+}
+
+.pf-cell.visited.weight {
+  background: #818cf8;
+  color: #fff;
+}
+
+.pf-cell.path {
+  background: #facc15;
+  border-color: #eab308;
+  color: #111827;
+}
+
+.pf-cell.start {
+  background: #10b981;
+  border-color: #059669;
+  color: #fff;
+}
+
+.pf-cell.end {
+  background: #ef4444;
+  border-color: #dc2626;
+  color: #fff;
+}
+
 @keyframes popIn {
   from {
     opacity: 0;

@@ -26,6 +26,7 @@
         <button class="tab" role="tab" aria-selected="false" data-tab="hashtable">Hash Table</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="sorting">Sorting</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="searching">Searching</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="pathfinding">Pathfinding</button>
       </nav>
     </header>
 
@@ -323,6 +324,59 @@
 
         <p id="searchStatus" class="status" aria-live="polite">Enter a target value (or click any box) to search.</p>
         <div id="searchView" class="stage search-stage"></div>
+      </article>
+    </section>
+
+    <!-- Graph & Pathfinding -->
+    <section id="tab-pathfinding" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Graph Pathfinding Visualizer</h2>
+            <p id="pfComplexity" class="meta">BFS &middot; Time: <code>O(V + E)</code> &middot; Shortest path on unweighted grids</p>
+          </div>
+          <div class="metrics">
+            <span>Visited: <strong id="pfVisited">0</strong></span>
+            <span>Path Cost: <strong id="pfCost">0</strong></span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <label class="inline-field">
+            <span>Algorithm</span>
+            <select id="pfAlgo" aria-label="Pathfinding algorithm">
+              <option value="bfs">Breadth-First Search (BFS)</option>
+              <option value="dfs">Depth-First Search (DFS)</option>
+              <option value="dijkstra">Dijkstra's Algorithm</option>
+            </select>
+          </label>
+          <label class="inline-field">
+            <span>Brush</span>
+            <select id="pfBrush" aria-label="Grid brush">
+              <option value="wall">Draw Wall</option>
+              <option value="weight">Weighted Cell (cost 5)</option>
+              <option value="start">Move Start (S)</option>
+              <option value="end">Move End (E)</option>
+            </select>
+          </label>
+          <button type="button" id="pfRun">Visualize</button>
+          <button type="button" id="pfStop" class="btn-danger" disabled>Stop</button>
+          <button type="button" id="pfRandomWalls" class="btn-secondary">Random Walls</button>
+          <button type="button" id="pfClearPath" class="btn-ghost">Clear Path</button>
+          <button type="button" id="pfClearBoard" class="btn-ghost">Clear Board</button>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot dot-start"></i>Start (S)</span>
+          <span><i class="dot dot-end"></i>End (E)</span>
+          <span><i class="dot dot-wall"></i>Wall</span>
+          <span><i class="dot dot-weight"></i>Weight (5)</span>
+          <span><i class="dot dot-visited"></i>Visited</span>
+          <span><i class="dot dot-path"></i>Shortest Path</span>
+        </div>
+
+        <p id="pfStatus" class="status" aria-live="polite">Click or drag on the grid to draw walls, then click Visualize.</p>
+        <div id="pfGrid" class="stage pf-stage" aria-label="Pathfinding grid"></div>
       </article>
     </section>
   </main>
