@@ -22,6 +22,7 @@
         <button class="tab active" role="tab" aria-selected="true" data-tab="linear">Stack &amp; Queue</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="linkedlist">Linked List</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="bst">Binary Search Tree</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="heap">Heap</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="sorting">Sorting</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="searching">Searching</button>
       </nav>
@@ -129,6 +130,41 @@
         <p id="bstStatus" class="status" aria-live="polite">Insert values or load a sample tree.</p>
         <div id="bstTraversalOut" class="traversal-out" hidden></div>
         <div id="bstView" class="stage bst-stage"></div>
+      </article>
+    </section>
+
+    <!-- Min/Max Heap -->
+    <section id="tab-heap" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Binary Heap <span id="heapTypeBadge" class="badge">Min-Heap</span></h2>
+            <p class="meta">
+              Insert / Extract: <code>O(log n)</code> &middot; Peek: <code>O(1)</code>
+              &middot; Size: <strong id="heapSize">0</strong>
+            </p>
+          </div>
+        </div>
+        <form id="heapForm" class="controls">
+          <label class="inline-field">
+            <span>Mode</span>
+            <select id="heapMode" aria-label="Heap mode">
+              <option value="min">Min-Heap</option>
+              <option value="max">Max-Heap</option>
+            </select>
+          </label>
+          <input id="heapInput" type="number" placeholder="Value" aria-label="Heap value" />
+          <button type="submit" id="heapInsert">Insert</button>
+          <button type="button" id="heapExtract" class="btn-secondary">Extract Root</button>
+          <button type="button" id="heapPeek" class="btn-secondary">Peek</button>
+          <button type="button" id="heapRandom" class="btn-ghost">Random</button>
+          <button type="button" id="heapSample" class="btn-ghost">Sample</button>
+          <button type="button" id="heapClear" class="btn-danger">Clear</button>
+        </form>
+        <p id="heapStatus" class="status" aria-live="polite">Insert values to watch bubble-up and bubble-down.</p>
+        <div id="heapTreeView" class="stage bst-stage"></div>
+        <div class="sub-section-label">Array Representation (<code>parent = floor((i-1)/2)</code>, <code>left = 2i+1</code>, <code>right = 2i+2</code>)</div>
+        <div id="heapArrayView" class="stage heap-array-stage"></div>
       </article>
     </section>
 

@@ -827,6 +827,277 @@ document.querySelectorAll(".bst-traverse").forEach((btn) => {
   });
 });
 
+/* ================= Min/Max Heap ================= */
+let heapArr = [10, 20, 15, 30, 40, 25, 18];
+let heapIsMin = true;
+let heapAnimId = 0;
+
+const heapForm = document.getElementById("heapForm");
+const heapMode = document.getElementById("heapMode");
+const heapTypeBadge = document.getElementById("heapTypeBadge");
+const heapInput = document.getElementById("heapInput");
+const heapSize = document.getElementById("heapSize");
+const heapStatus = document.getElementById("heapStatus");
+const heapTreeView = document.getElementById("heapTreeView");
+const heapArrayView = document.getElementById("heapArrayView");
+const heapExtractBtn = document.getElementById("heapExtract");
+const heapPeekBtn = document.getElementById("heapPeek");
+const heapClearBtn = document.getElementById("heapClear");
+
+function heapCompare(a, b) {
+  return heapIsMin ? a < b : a > b;
+}
+
+function heapifyAll() {
+  const n = heapArr.length;
+  for (let start = Math.floor(n / 2) - 1; start >= 0; start--) {
+    let i = start;
+    while (true) {
+      let best = i;
+      const l = 2 * i + 1;
+      const r = 2 * i + 2;
+      if (l < n && heapCompare(heapArr[l], heapArr[best])) best = l;
+      if (r < n && heapCompare(heapArr[r], heapArr[best])) best = r;
+      if (best === i) break;
+      [heapArr[i], heapArr[best]] = [heapArr[best], heapArr[i]];
+      i = best;
+    }
+  }
+}
+
+function renderHeap(state = {}) {
+  const { active = [], swap = [], found = -1 } = state;
+  const activeSet = new Set(active);
+  const swapSet = new Set(swap);
+  const empty = heapArr.length === 0;
+
+  heapSize.textContent = String(heapArr.length);
+  heapTypeBadge.textContent = heapIsMin ? "Min-Heap" : "Max-Heap";
+  heapExtractBtn.disabled = empty;
+  heapPeekBtn.disabled = empty;
+  heapClearBtn.disabled = empty;
+
+  heapTreeView.innerHTML = "";
+  heapArrayView.innerHTML = "";
+
+  if (empty) {
+    heapTreeView.innerHTML = '<div class="empty-hint">Heap is empty. Insert numbers or load a sample.</div>';
+    heapArrayView.innerHTML = '<div class="empty-hint">[]</div>';
+    return;
+  }
+
+  // Render Tree SVG
+  const height = Math.floor(Math.log2(heapArr.length)) + 1;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const width = Math.max(620, Math.pow(2, Math.min(height, 5)) * 34);
+  const levelGap = 64;
+  const svgHeight = Math.max(240, height * levelGap + 34);
+
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "bst-svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${svgHeight}`);
+  svg.style.height = `${svgHeight}px`;
+
+  const edgesG = document.createElementNS(svgNS, "g");
+  const nodesG = document.createElementNS(svgNS, "g");
+  svg.appendChild(edgesG);
+  svg.appendChild(nodesG);
+
+  const drawNode = (idx, x, y, offset) => {
+    if (idx >= heapArr.length) return;
+    const nextOffset = Math.max(22, offset / 2);
+    const left = 2 * idx + 1;
+    const right = 2 * idx + 2;
+
+    if (left < heapArr.length) {
+      const lx = x - offset;
+      const ly = y + levelGap;
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", String(x));
+      line.setAttribute("y1", String(y));
+      line.setAttribute("x2", String(lx));
+      line.setAttribute("y2", String(ly));
+      line.setAttribute("class", "bst-edge");
+      edgesG.appendChild(line);
+      drawNode(left, lx, ly, nextOffset);
+    }
+
+    if (right < heapArr.length) {
+      const rx = x + offset;
+      const ry = y + levelGap;
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", String(x));
+      line.setAttribute("y1", String(y));
+      line.setAttribute("x2", String(rx));
+      line.setAttribute("y2", String(ry));
+      line.setAttribute("class", "bst-edge");
+      edgesG.appendChild(line);
+      drawNode(right, rx, ry, nextOffset);
+    }
+
+    const circle = document.createElementNS(svgNS, "circle");
+    circle.setAttribute("cx", String(x));
+    circle.setAttribute("cy", String(y));
+    circle.setAttribute("r", "19");
+    let cls = "bst-circle";
+    if (idx === found) cls += " found";
+    else if (swapSet.has(idx)) cls += " swap";
+    else if (activeSet.has(idx)) cls += " active";
+    circle.setAttribute("class", cls);
+    nodesG.appendChild(circle);
+
+    const text = document.createElementNS(svgNS, "text");
+    text.setAttribute("x", String(x));
+    text.setAttribute("y", String(y));
+    text.setAttribute("class", "bst-text");
+    text.textContent = String(heapArr[idx]);
+    nodesG.appendChild(text);
+  };
+
+  drawNode(0, width / 2, 34, width / 4);
+  heapTreeView.appendChild(svg);
+
+  // Render Array
+  heapArr.forEach((val, idx) => {
+    const cell = document.createElement("div");
+    cell.className = "heap-cell";
+
+    const box = document.createElement("div");
+    box.className = "heap-box";
+    if (idx === found) box.classList.add("found");
+    else if (swapSet.has(idx)) box.classList.add("swap");
+    else if (activeSet.has(idx)) box.classList.add("active");
+    box.textContent = String(val);
+
+    const idxEl = document.createElement("span");
+    idxEl.className = "search-idx";
+    idxEl.textContent = `[${idx}]`;
+
+    cell.appendChild(box);
+    cell.appendChild(idxEl);
+    heapArrayView.appendChild(cell);
+  });
+}
+
+async function heapInsertAnimated(val) {
+  const runId = ++heapAnimId;
+  heapArr.push(val);
+  let i = heapArr.length - 1;
+  setStatus(heapStatus, `Inserted ${val} at index ${i}, bubbling up...`);
+  renderHeap({ active: [i] });
+  await sleep(340);
+
+  while (i > 0) {
+    if (runId !== heapAnimId) return;
+    const p = Math.floor((i - 1) / 2);
+    renderHeap({ active: [i, p] });
+    await sleep(320);
+    if (runId !== heapAnimId) return;
+    if (heapCompare(heapArr[i], heapArr[p])) {
+      [heapArr[i], heapArr[p]] = [heapArr[p], heapArr[i]];
+      renderHeap({ swap: [i, p] });
+      await sleep(340);
+      i = p;
+    } else {
+      break;
+    }
+  }
+  if (runId !== heapAnimId) return;
+  renderHeap({ found: i });
+  setStatus(heapStatus, `Inserted ${val}. Final index: ${i}.`, "ok");
+}
+
+heapForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const v = parseNumberInput(heapInput);
+  if (v === null) {
+    setStatus(heapStatus, "Enter a valid number to insert.", "warn");
+    heapInput.focus();
+    return;
+  }
+  heapInput.value = "";
+  heapInput.focus();
+  await heapInsertAnimated(v);
+});
+
+heapMode.addEventListener("change", () => {
+  heapAnimId++;
+  heapIsMin = heapMode.value === "min";
+  heapifyAll();
+  setStatus(heapStatus, `Switched to ${heapIsMin ? "Min-Heap" : "Max-Heap"} and re-heapified in O(n).`, "ok");
+  renderHeap();
+});
+
+heapExtractBtn.addEventListener("click", async () => {
+  if (heapArr.length === 0) return;
+  const runId = ++heapAnimId;
+  const rootVal = heapArr[0];
+
+  if (heapArr.length === 1) {
+    heapArr.pop();
+    setStatus(heapStatus, `Extracted root ${rootVal}. Heap is now empty.`);
+    renderHeap();
+    return;
+  }
+
+  const last = heapArr.pop();
+  heapArr[0] = last;
+  setStatus(heapStatus, `Extracted ${rootVal}. Moved ${last} to root, bubbling down...`);
+  renderHeap({ active: [0] });
+  await sleep(360);
+
+  let i = 0;
+  const n = heapArr.length;
+  while (true) {
+    if (runId !== heapAnimId) return;
+    let best = i;
+    const l = 2 * i + 1;
+    const r = 2 * i + 2;
+    if (l < n && heapCompare(heapArr[l], heapArr[best])) best = l;
+    if (r < n && heapCompare(heapArr[r], heapArr[best])) best = r;
+    if (best === i) break;
+
+    renderHeap({ active: [i, best] });
+    await sleep(300);
+    if (runId !== heapAnimId) return;
+    [heapArr[i], heapArr[best]] = [heapArr[best], heapArr[i]];
+    renderHeap({ swap: [i, best] });
+    await sleep(340);
+    i = best;
+  }
+
+  if (runId !== heapAnimId) return;
+  renderHeap({ found: i });
+  setStatus(heapStatus, `Extracted root ${rootVal}. Heap property restored.`, "ok");
+});
+
+heapPeekBtn.addEventListener("click", () => {
+  if (heapArr.length === 0) return;
+  heapAnimId++;
+  renderHeap({ found: 0 });
+  setStatus(heapStatus, `Root (${heapIsMin ? "min" : "max"}) is ${heapArr[0]}.`, "ok");
+});
+
+document.getElementById("heapRandom").addEventListener("click", async () => {
+  const v = randInt(1, 99);
+  await heapInsertAnimated(v);
+});
+
+document.getElementById("heapSample").addEventListener("click", () => {
+  heapAnimId++;
+  heapArr = [10, 20, 15, 30, 40, 25, 18];
+  heapifyAll();
+  setStatus(heapStatus, `Loaded sample ${heapIsMin ? "Min-Heap" : "Max-Heap"}.`);
+  renderHeap();
+});
+
+heapClearBtn.addEventListener("click", () => {
+  heapAnimId++;
+  heapArr = [];
+  setStatus(heapStatus, "Cleared heap.");
+  renderHeap();
+});
+
 /* ================= Sorting Algorithms ================= */
 const SORT_META = {
   bubble: "Bubble Sort \u00B7 Time: <code>O(n\u00B2)</code> (Best <code>O(n)</code>) \u00B7 Space: <code>O(1)</code>",
@@ -1485,5 +1756,6 @@ renderStack();
 renderQueue();
 renderLinkedList();
 renderBST();
+renderHeap();
 generateSortArray();
 generateSearchArray();

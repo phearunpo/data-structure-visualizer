@@ -567,6 +567,59 @@ select:focus-visible {
   animation: popIn 0.15s ease-out;
 }
 
+.sub-section-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.heap-array-stage {
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.heap-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.heap-box {
+  min-width: 46px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.heap-box.active {
+  background: var(--compare);
+  color: #111827;
+  transform: scale(1.06);
+}
+
+.heap-box.swap {
+  background: var(--swap);
+  transform: scale(1.08);
+}
+
+.heap-box.found {
+  background: var(--sorted);
+}
+
+.bst-circle.swap {
+  fill: var(--swap);
+}
+
 /* Sorting */
 .legend {
   display: flex;
