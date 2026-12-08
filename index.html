@@ -23,6 +23,7 @@
         <button class="tab" role="tab" aria-selected="false" data-tab="linkedlist">Linked List</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="bst">Binary Search Tree</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="heap">Heap</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="hashtable">Hash Table</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="sorting">Sorting</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="searching">Searching</button>
       </nav>
@@ -165,6 +166,47 @@
         <div id="heapTreeView" class="stage bst-stage"></div>
         <div class="sub-section-label">Array Representation (<code>parent = floor((i-1)/2)</code>, <code>left = 2i+1</code>, <code>right = 2i+2</code>)</div>
         <div id="heapArrayView" class="stage heap-array-stage"></div>
+      </article>
+    </section>
+
+    <!-- Hash Table -->
+    <section id="tab-hashtable" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Hash Table</h2>
+            <p class="meta">
+              Hash: <code>key mod M</code> &middot; Avg Lookup/Insert: <code>O(1)</code>
+              &middot; Items: <strong id="htCount">0</strong> &middot; Load Factor: <strong id="htLoad">0.00</strong>
+            </p>
+          </div>
+        </div>
+        <form id="htForm" class="controls">
+          <label class="inline-field">
+            <span>Strategy</span>
+            <select id="htMode" aria-label="Collision strategy">
+              <option value="chaining">Separate Chaining</option>
+              <option value="probing">Linear Probing</option>
+            </select>
+          </label>
+          <label class="inline-field">
+            <span>Buckets (M)</span>
+            <select id="htCapacity" aria-label="Bucket count">
+              <option value="7">7</option>
+              <option value="10">10</option>
+              <option value="11" selected>11</option>
+              <option value="13">13</option>
+            </select>
+          </label>
+          <input id="htInput" type="number" placeholder="Key (int)" aria-label="Hash table key" />
+          <button type="submit" id="htInsert">Insert</button>
+          <button type="button" id="htSearch" class="btn-secondary">Search</button>
+          <button type="button" id="htDelete" class="btn-secondary">Delete</button>
+          <button type="button" id="htSample" class="btn-ghost">Sample</button>
+          <button type="button" id="htClear" class="btn-danger">Clear</button>
+        </form>
+        <p id="htStatus" class="status" aria-live="polite">Insert integer keys to see hashing and collision resolution.</p>
+        <div id="htView" class="stage ht-stage"></div>
       </article>
     </section>
 

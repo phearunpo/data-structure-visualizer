@@ -620,6 +620,87 @@ select:focus-visible {
   fill: var(--swap);
 }
 
+/* Hash Table */
+.ht-stage {
+  display: grid;
+  gap: 8px;
+}
+
+.ht-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ht-row.active {
+  border-color: var(--compare);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.ht-row.found {
+  border-color: var(--sorted);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.ht-bucket-idx {
+  min-width: 42px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-family: monospace;
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.ht-entries {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ht-item {
+  background: var(--primary);
+  color: #fff;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  animation: popIn 0.16s ease-out;
+}
+
+.ht-item.active {
+  background: var(--compare);
+  color: #111827;
+}
+
+.ht-item.found {
+  background: var(--sorted);
+}
+
+.ht-tombstone {
+  background: var(--hover-subtle);
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-family: monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ht-empty {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
 /* Sorting */
 .legend {
   display: flex;

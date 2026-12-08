@@ -1098,6 +1098,266 @@ heapClearBtn.addEventListener("click", () => {
   renderHeap();
 });
 
+/* ================= Hash Table ================= */
+const HT_TOMBSTONE = Symbol("DEL");
+let htModeVal = "chaining";
+let htCap = 11;
+let htBuckets = Array.from({ length: htCap }, () => []);
+let htSlots = Array(htCap).fill(null);
+let htAnimId = 0;
+
+const htForm = document.getElementById("htForm");
+const htMode = document.getElementById("htMode");
+const htCapacity = document.getElementById("htCapacity");
+const htInput = document.getElementById("htInput");
+const htCountEl = document.getElementById("htCount");
+const htLoadEl = document.getElementById("htLoad");
+const htStatus = document.getElementById("htStatus");
+const htView = document.getElementById("htView");
+
+function htHash(key) {
+  return ((key % htCap) + htCap) % htCap;
+}
+
+function htItemCount() {
+  if (htModeVal === "chaining") {
+    return htBuckets.reduce((sum, b) => sum + b.length, 0);
+  }
+  return htSlots.filter((s) => s !== null && s !== HT_TOMBSTONE).length;
+}
+
+function resetHashTable() {
+  htAnimId++;
+  htBuckets = Array.from({ length: htCap }, () => []);
+  htSlots = Array(htCap).fill(null);
+}
+
+function htInsertSync(key) {
+  const idx = htHash(key);
+  if (htModeVal === "chaining") {
+    if (htBuckets[idx].includes(key)) return { ok: false, idx, reason: "duplicate" };
+    htBuckets[idx].push(key);
+    return { ok: true, idx, probes: 1 };
+  }
+  let firstTombstone = -1;
+  for (let step = 0; step < htCap; step++) {
+    const pos = (idx + step) % htCap;
+    const slot = htSlots[pos];
+    if (slot === key) return { ok: false, idx: pos, reason: "duplicate" };
+    if (slot === HT_TOMBSTONE && firstTombstone === -1) firstTombstone = pos;
+    if (slot === null) {
+      const target = firstTombstone !== -1 ? firstTombstone : pos;
+      htSlots[target] = key;
+      return { ok: true, idx: target, probes: step + 1 };
+    }
+  }
+  if (firstTombstone !== -1) {
+    htSlots[firstTombstone] = key;
+    return { ok: true, idx: firstTombstone, probes: htCap };
+  }
+  return { ok: false, idx, reason: "full" };
+}
+
+function renderHashTable(state = {}) {
+  const { activeBucket = -1, foundBucket = -1, activeKey = null, foundKey = null } = state;
+  const count = htItemCount();
+  htCountEl.textContent = String(count);
+  htLoadEl.textContent = (count / htCap).toFixed(2);
+  htView.innerHTML = "";
+
+  for (let i = 0; i < htCap; i++) {
+    const row = document.createElement("div");
+    row.className = "ht-row";
+    if (i === foundBucket) row.classList.add("found");
+    else if (i === activeBucket) row.classList.add("active");
+
+    const idxBadge = document.createElement("span");
+    idxBadge.className = "ht-bucket-idx";
+    idxBadge.textContent = `[${i}]`;
+    row.appendChild(idxBadge);
+
+    const entries = document.createElement("div");
+    entries.className = "ht-entries";
+
+    if (htModeVal === "chaining") {
+      const bucket = htBuckets[i];
+      if (bucket.length === 0) {
+        entries.innerHTML = '<span class="ht-empty">empty</span>';
+      } else {
+        bucket.forEach((val, j) => {
+          const item = document.createElement("span");
+          item.className = "ht-item";
+          if (i === foundBucket && val === foundKey) item.classList.add("found");
+          else if (i === activeBucket && val === activeKey) item.classList.add("active");
+          item.textContent = String(val);
+          entries.appendChild(item);
+          if (j < bucket.length - 1) {
+            const arrow = document.createElement("span");
+            arrow.className = "arrow";
+            arrow.textContent = "→";
+            entries.appendChild(arrow);
+          }
+        });
+      }
+    } else {
+      const slot = htSlots[i];
+      if (slot === null) {
+        entries.innerHTML = '<span class="ht-empty">empty</span>';
+      } else if (slot === HT_TOMBSTONE) {
+        entries.innerHTML = '<span class="ht-tombstone">DEL (tombstone)</span>';
+      } else {
+        const item = document.createElement("span");
+        item.className = "ht-item";
+        if (i === foundBucket) item.classList.add("found");
+        else if (i === activeBucket) item.classList.add("active");
+        item.textContent = String(slot);
+        entries.appendChild(item);
+      }
+    }
+
+    row.appendChild(entries);
+    htView.appendChild(row);
+  }
+}
+
+function loadHashSample() {
+  resetHashTable();
+  [12, 23, 34, 7, 18, 41, 52].forEach((k) => htInsertSync(k));
+  setStatus(htStatus, `Loaded sample keys with ${htModeVal === "chaining" ? "Separate Chaining" : "Linear Probing"} (M=${htCap}).`);
+  renderHashTable();
+}
+
+htForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  htAnimId++;
+  const raw = parseNumberInput(htInput);
+  if (raw === null || !Number.isInteger(raw)) {
+    setStatus(htStatus, "Enter a valid integer key.", "warn");
+    htInput.focus();
+    return;
+  }
+  const h = htHash(raw);
+  const res = htInsertSync(raw);
+  htInput.value = "";
+  htInput.focus();
+
+  if (res.ok) {
+    const msg = htModeVal === "chaining"
+      ? `Inserted ${raw} into bucket [${res.idx}] (${raw} mod ${htCap} = ${h}).`
+      : `Inserted ${raw} at slot [${res.idx}] (hash=${h}, probes=${res.probes}).`;
+    setStatus(htStatus, msg, "ok");
+    renderHashTable({ foundBucket: res.idx, foundKey: raw });
+  } else if (res.reason === "duplicate") {
+    setStatus(htStatus, `Key ${raw} already exists at [${res.idx}].`, "warn");
+    renderHashTable({ activeBucket: res.idx, activeKey: raw });
+  } else {
+    setStatus(htStatus, "Hash table is full! Increase bucket count or delete keys.", "warn");
+    renderHashTable();
+  }
+});
+
+document.getElementById("htSearch").addEventListener("click", async () => {
+  const raw = parseNumberInput(htInput);
+  if (raw === null || !Number.isInteger(raw)) {
+    setStatus(htStatus, "Enter an integer key to search.", "warn");
+    htInput.focus();
+    return;
+  }
+  const runId = ++htAnimId;
+  const h = htHash(raw);
+  setStatus(htStatus, `Searching for ${raw} starting at bucket [${h}]...`);
+
+  if (htModeVal === "chaining") {
+    const bucket = htBuckets[h];
+    renderHashTable({ activeBucket: h });
+    await sleep(340);
+    for (let j = 0; j < bucket.length; j++) {
+      if (runId !== htAnimId) return;
+      renderHashTable({ activeBucket: h, activeKey: bucket[j] });
+      await sleep(320);
+      if (bucket[j] === raw) {
+        renderHashTable({ foundBucket: h, foundKey: raw });
+        setStatus(htStatus, `Found ${raw} in bucket [${h}] after ${j + 1} comparison(s).`, "ok");
+        return;
+      }
+    }
+    renderHashTable();
+    setStatus(htStatus, `Key ${raw} not found in bucket [${h}].`, "warn");
+    return;
+  }
+
+  for (let step = 0; step < htCap; step++) {
+    if (runId !== htAnimId) return;
+    const pos = (h + step) % htCap;
+    renderHashTable({ activeBucket: pos });
+    await sleep(320);
+    if (htSlots[pos] === raw) {
+      renderHashTable({ foundBucket: pos });
+      setStatus(htStatus, `Found ${raw} at slot [${pos}] in ${step + 1} probe(s).`, "ok");
+      return;
+    }
+    if (htSlots[pos] === null) break;
+  }
+  if (runId !== htAnimId) return;
+  renderHashTable();
+  setStatus(htStatus, `Key ${raw} not found.`, "warn");
+});
+
+document.getElementById("htDelete").addEventListener("click", () => {
+  htAnimId++;
+  const raw = parseNumberInput(htInput);
+  if (raw === null || !Number.isInteger(raw)) {
+    setStatus(htStatus, "Enter an integer key to delete.", "warn");
+    htInput.focus();
+    return;
+  }
+  const h = htHash(raw);
+  if (htModeVal === "chaining") {
+    const idx = htBuckets[h].indexOf(raw);
+    if (idx !== -1) {
+      htBuckets[h].splice(idx, 1);
+      htInput.value = "";
+      setStatus(htStatus, `Deleted ${raw} from bucket [${h}].`, "ok");
+    } else {
+      setStatus(htStatus, `Key ${raw} not found in bucket [${h}].`, "warn");
+    }
+    renderHashTable();
+    return;
+  }
+
+  for (let step = 0; step < htCap; step++) {
+    const pos = (h + step) % htCap;
+    if (htSlots[pos] === null) break;
+    if (htSlots[pos] === raw) {
+      htSlots[pos] = HT_TOMBSTONE;
+      htInput.value = "";
+      setStatus(htStatus, `Deleted ${raw} from slot [${pos}] (marked DEL tombstone).`, "ok");
+      renderHashTable({ activeBucket: pos });
+      return;
+    }
+  }
+  setStatus(htStatus, `Key ${raw} not found.`, "warn");
+  renderHashTable();
+});
+
+htMode.addEventListener("change", () => {
+  htModeVal = htMode.value;
+  loadHashSample();
+});
+
+htCapacity.addEventListener("change", () => {
+  htCap = Number(htCapacity.value);
+  loadHashSample();
+});
+
+document.getElementById("htSample").addEventListener("click", loadHashSample);
+
+document.getElementById("htClear").addEventListener("click", () => {
+  resetHashTable();
+  setStatus(htStatus, "Cleared hash table.");
+  renderHashTable();
+});
+
 /* ================= Sorting Algorithms ================= */
 const SORT_META = {
   bubble: "Bubble Sort \u00B7 Time: <code>O(n\u00B2)</code> (Best <code>O(n)</code>) \u00B7 Space: <code>O(1)</code>",
@@ -1757,5 +2017,6 @@ renderQueue();
 renderLinkedList();
 renderBST();
 renderHeap();
+loadHashSample();
 generateSortArray();
 generateSearchArray();
