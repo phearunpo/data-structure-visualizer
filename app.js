@@ -1,92 +1,1314 @@
-﻿const stack = [];
-const queue = [];
-let arr = [];
-
-const stackInput = document.getElementById("stackInput");
-const queueInput = document.getElementById("queueInput");
-const stackView = document.getElementById("stackView");
-const queueView = document.getElementById("queueView");
-const sortView = document.getElementById("sortView");
-
-document.getElementById("stackPush").addEventListener("click", () => {
-  const v = Number(stackInput.value);
-  if (Number.isNaN(v)) return;
-  stack.push(v);
-  stackInput.value = "";
-  renderStack();
-});
-
-document.getElementById("stackPop").addEventListener("click", () => {
-  stack.pop();
-  renderStack();
-});
-
-document.getElementById("queueEnq").addEventListener("click", () => {
-  const v = Number(queueInput.value);
-  if (Number.isNaN(v)) return;
-  queue.push(v);
-  queueInput.value = "";
-  renderQueue();
-});
-
-document.getElementById("queueDeq").addEventListener("click", () => {
-  queue.shift();
-  renderQueue();
-});
-
-document.getElementById("generate").addEventListener("click", () => {
-  arr = Array.from({ length: 20 }, () => Math.floor(Math.random() * 140) + 20);
-  renderSort(-1, -1);
-});
-
-document.getElementById("sort").addEventListener("click", async () => {
-  for (let i = 0; i < arr.length; i++) {
-    for (let j = 0; j < arr.length - i - 1; j++) {
-      renderSort(j, j + 1);
-      await sleep(70);
-      if (arr[j] > arr[j + 1]) {
-        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
-      }
-    }
-  }
-  renderSort(-1, -1);
-});
-
-function renderStack() {
-  stackView.innerHTML = "";
-  stack.slice().reverse().forEach((x) => {
-    const d = document.createElement("div");
-    d.className = "item";
-    d.textContent = x;
-    stackView.appendChild(d);
-  });
-}
-
-function renderQueue() {
-  queueView.innerHTML = "";
-  queue.forEach((x) => {
-    const d = document.createElement("div");
-    d.className = "item";
-    d.textContent = x;
-    queueView.appendChild(d);
-  });
-}
-
-function renderSort(a, b) {
-  sortView.innerHTML = "";
-  arr.forEach((x, idx) => {
-    const d = document.createElement("div");
-    d.className = `sort-bar ${idx === a || idx === b ? "active" : ""}`;
-    d.style.height = `${x}px`;
-    sortView.appendChild(d);
-  });
-}
-
+﻿/* ================= Utilities ================= */
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-arr = Array.from({ length: 20 }, () => Math.floor(Math.random() * 140) + 20);
+function parseNumberInput(input) {
+  const raw = input.value.trim();
+  if (raw === "") return null;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : null;
+}
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function setStatus(el, message, tone = "") {
+  el.textContent = message;
+  el.className = tone ? `status ${tone}` : "status";
+}
+
+/* ================= Tabs ================= */
+const tabs = document.querySelectorAll(".tab");
+const tabPanels = document.querySelectorAll(".tab-panel");
+
+tabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const target = tab.dataset.tab;
+    tabs.forEach((t) => {
+      const isActive = t === tab;
+      t.classList.toggle("active", isActive);
+      t.setAttribute("aria-selected", String(isActive));
+    });
+    tabPanels.forEach((panel) => {
+      panel.classList.toggle("active", panel.id === `tab-${target}`);
+    });
+  });
+});
+
+/* ================= Stack ================= */
+const stack = [12, 27, 45];
+let stackHighlightTop = false;
+
+const stackForm = document.getElementById("stackForm");
+const stackInput = document.getElementById("stackInput");
+const stackView = document.getElementById("stackView");
+const stackSize = document.getElementById("stackSize");
+const stackStatus = document.getElementById("stackStatus");
+const stackPopBtn = document.getElementById("stackPop");
+const stackPeekBtn = document.getElementById("stackPeek");
+const stackClearBtn = document.getElementById("stackClear");
+
+function renderStack() {
+  stackSize.textContent = String(stack.length);
+  const empty = stack.length === 0;
+  stackPopBtn.disabled = empty;
+  stackPeekBtn.disabled = empty;
+  stackClearBtn.disabled = empty;
+
+  stackView.innerHTML = "";
+  if (empty) {
+    stackView.innerHTML = '<div class="empty-hint">Stack is empty</div>';
+    return;
+  }
+
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const isTop = i === stack.length - 1;
+    const item = document.createElement("div");
+    item.className = `stack-item${isTop && stackHighlightTop ? " highlight" : ""}`;
+    const valSpan = document.createElement("span");
+    valSpan.textContent = String(stack[i]);
+    item.appendChild(valSpan);
+
+    if (isTop) {
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "TOP";
+      item.appendChild(tag);
+    }
+    stackView.appendChild(item);
+  }
+}
+
+stackForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = parseNumberInput(stackInput);
+  if (v === null) {
+    setStatus(stackStatus, "Enter a valid number before pushing.", "warn");
+    stackInput.focus();
+    return;
+  }
+  stack.push(v);
+  stackHighlightTop = false;
+  stackInput.value = "";
+  stackInput.focus();
+  setStatus(stackStatus, `Pushed ${v} onto the stack.`, "ok");
+  renderStack();
+});
+
+stackPopBtn.addEventListener("click", () => {
+  if (stack.length === 0) {
+    setStatus(stackStatus, "Stack underflow: nothing to pop.", "warn");
+    return;
+  }
+  const popped = stack.pop();
+  stackHighlightTop = false;
+  setStatus(stackStatus, `Popped ${popped} from the top.`);
+  renderStack();
+});
+
+stackPeekBtn.addEventListener("click", () => {
+  if (stack.length === 0) return;
+  stackHighlightTop = true;
+  setStatus(stackStatus, `Top element is ${stack[stack.length - 1]}.`, "ok");
+  renderStack();
+  setTimeout(() => {
+    stackHighlightTop = false;
+    renderStack();
+  }, 700);
+});
+
+document.getElementById("stackRandom").addEventListener("click", () => {
+  const v = randInt(1, 99);
+  stack.push(v);
+  stackHighlightTop = false;
+  setStatus(stackStatus, `Pushed random value ${v}.`, "ok");
+  renderStack();
+});
+
+stackClearBtn.addEventListener("click", () => {
+  stack.length = 0;
+  stackHighlightTop = false;
+  setStatus(stackStatus, "Cleared the stack.");
+  renderStack();
+});
+
+/* ================= Queue ================= */
+const queue = [10, 24, 38];
+let queueHighlightFront = false;
+
+const queueForm = document.getElementById("queueForm");
+const queueInput = document.getElementById("queueInput");
+const queueView = document.getElementById("queueView");
+const queueSize = document.getElementById("queueSize");
+const queueStatus = document.getElementById("queueStatus");
+const queueDeqBtn = document.getElementById("queueDeq");
+const queuePeekBtn = document.getElementById("queuePeek");
+const queueClearBtn = document.getElementById("queueClear");
+
+function renderQueue() {
+  queueSize.textContent = String(queue.length);
+  const empty = queue.length === 0;
+  queueDeqBtn.disabled = empty;
+  queuePeekBtn.disabled = empty;
+  queueClearBtn.disabled = empty;
+
+  queueView.innerHTML = "";
+  if (empty) {
+    queueView.innerHTML = '<div class="empty-hint">Queue is empty</div>';
+    return;
+  }
+
+  queue.forEach((x, idx) => {
+    const node = document.createElement("div");
+    node.className = "queue-node";
+
+    const ptr = document.createElement("span");
+    ptr.className = "pointer-label";
+    if (idx === 0 && idx === queue.length - 1) ptr.textContent = "Front / Rear";
+    else if (idx === 0) ptr.textContent = "Front";
+    else if (idx === queue.length - 1) ptr.textContent = "Rear";
+    else ptr.textContent = "\u00A0";
+
+    const box = document.createElement("div");
+    box.className = `queue-box${idx === 0 && queueHighlightFront ? " highlight" : ""}`;
+    box.textContent = String(x);
+
+    node.appendChild(ptr);
+    node.appendChild(box);
+    queueView.appendChild(node);
+
+    if (idx < queue.length - 1) {
+      const arrow = document.createElement("span");
+      arrow.className = "arrow";
+      arrow.textContent = "→";
+      queueView.appendChild(arrow);
+    }
+  });
+}
+
+queueForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = parseNumberInput(queueInput);
+  if (v === null) {
+    setStatus(queueStatus, "Enter a valid number before enqueueing.", "warn");
+    queueInput.focus();
+    return;
+  }
+  queue.push(v);
+  queueHighlightFront = false;
+  queueInput.value = "";
+  queueInput.focus();
+  setStatus(queueStatus, `Enqueued ${v} at the rear.`, "ok");
+  renderQueue();
+});
+
+queueDeqBtn.addEventListener("click", () => {
+  if (queue.length === 0) {
+    setStatus(queueStatus, "Queue underflow: nothing to dequeue.", "warn");
+    return;
+  }
+  const removed = queue.shift();
+  queueHighlightFront = false;
+  setStatus(queueStatus, `Dequeued ${removed} from the front.`);
+  renderQueue();
+});
+
+queuePeekBtn.addEventListener("click", () => {
+  if (queue.length === 0) return;
+  queueHighlightFront = true;
+  setStatus(queueStatus, `Front element is ${queue[0]}.`, "ok");
+  renderQueue();
+  setTimeout(() => {
+    queueHighlightFront = false;
+    renderQueue();
+  }, 700);
+});
+
+document.getElementById("queueRandom").addEventListener("click", () => {
+  const v = randInt(1, 99);
+  queue.push(v);
+  queueHighlightFront = false;
+  setStatus(queueStatus, `Enqueued random value ${v}.`, "ok");
+  renderQueue();
+});
+
+queueClearBtn.addEventListener("click", () => {
+  queue.length = 0;
+  queueHighlightFront = false;
+  setStatus(queueStatus, "Cleared the queue.");
+  renderQueue();
+});
+
+/* ================= Singly Linked List ================= */
+class ListNode {
+  constructor(value) {
+    this.value = value;
+    this.next = null;
+  }
+}
+
+class LinkedList {
+  constructor() {
+    this.head = null;
+    this.length = 0;
+  }
+
+  insertHead(value) {
+    const node = new ListNode(value);
+    node.next = this.head;
+    this.head = node;
+    this.length++;
+  }
+
+  insertTail(value) {
+    const node = new ListNode(value);
+    if (!this.head) {
+      this.head = node;
+    } else {
+      let curr = this.head;
+      while (curr.next) curr = curr.next;
+      curr.next = node;
+    }
+    this.length++;
+  }
+
+  deleteValue(value) {
+    if (!this.head) return false;
+    if (this.head.value === value) {
+      this.head = this.head.next;
+      this.length--;
+      return true;
+    }
+    let curr = this.head;
+    while (curr.next && curr.next.value !== value) {
+      curr = curr.next;
+    }
+    if (!curr.next) return false;
+    curr.next = curr.next.next;
+    this.length--;
+    return true;
+  }
+
+  reverse() {
+    let prev = null;
+    let curr = this.head;
+    while (curr) {
+      const next = curr.next;
+      curr.next = prev;
+      prev = curr;
+      curr = next;
+    }
+    this.head = prev;
+  }
+
+  clear() {
+    this.head = null;
+    this.length = 0;
+  }
+
+  toArray() {
+    const out = [];
+    let curr = this.head;
+    while (curr) {
+      out.push(curr.value);
+      curr = curr.next;
+    }
+    return out;
+  }
+}
+
+const linkedList = new LinkedList();
+[14, 29, 42, 65].forEach((v) => linkedList.insertTail(v));
+let llAnimId = 0;
+
+const llForm = document.getElementById("llForm");
+const llInput = document.getElementById("llInput");
+const llView = document.getElementById("llView");
+const llSize = document.getElementById("llSize");
+const llStatus = document.getElementById("llStatus");
+
+function renderLinkedList(activeIdx = -1, foundIdx = -1) {
+  const values = linkedList.toArray();
+  llSize.textContent = String(values.length);
+  llView.innerHTML = "";
+
+  if (values.length === 0) {
+    llView.innerHTML = '<div class="empty-hint">Linked list is empty (HEAD → NULL)</div>';
+    return;
+  }
+
+  values.forEach((val, idx) => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "ll-node";
+
+    const ptr = document.createElement("span");
+    ptr.className = "pointer-label";
+    ptr.textContent = idx === 0 ? "HEAD" : "\u00A0";
+
+    const card = document.createElement("div");
+    card.className = "ll-card";
+    if (idx === foundIdx) card.classList.add("found");
+    else if (idx === activeIdx) card.classList.add("active");
+
+    const valBox = document.createElement("div");
+    valBox.className = "ll-val";
+    valBox.textContent = String(val);
+
+    const nextBox = document.createElement("div");
+    nextBox.className = "ll-next";
+    nextBox.textContent = "next";
+
+    card.appendChild(valBox);
+    card.appendChild(nextBox);
+    wrapper.appendChild(ptr);
+    wrapper.appendChild(card);
+    llView.appendChild(wrapper);
+
+    const arrow = document.createElement("span");
+    arrow.className = "arrow";
+    arrow.textContent = "→";
+    llView.appendChild(arrow);
+  });
+
+  const nullEl = document.createElement("span");
+  nullEl.className = "ll-null";
+  nullEl.textContent = "NULL";
+  llView.appendChild(nullEl);
+}
+
+llForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  llAnimId++;
+  const v = parseNumberInput(llInput);
+  if (v === null) {
+    setStatus(llStatus, "Enter a valid number to insert.", "warn");
+    llInput.focus();
+    return;
+  }
+  linkedList.insertTail(v);
+  llInput.value = "";
+  llInput.focus();
+  setStatus(llStatus, `Inserted ${v} at tail.`, "ok");
+  renderLinkedList();
+});
+
+document.getElementById("llAddHead").addEventListener("click", () => {
+  llAnimId++;
+  const v = parseNumberInput(llInput);
+  if (v === null) {
+    setStatus(llStatus, "Enter a valid number to insert at head.", "warn");
+    llInput.focus();
+    return;
+  }
+  linkedList.insertHead(v);
+  llInput.value = "";
+  llInput.focus();
+  setStatus(llStatus, `Inserted ${v} at head.`, "ok");
+  renderLinkedList(0);
+});
+
+document.getElementById("llSearch").addEventListener("click", async () => {
+  const v = parseNumberInput(llInput);
+  if (v === null) {
+    setStatus(llStatus, "Enter a value to search.", "warn");
+    llInput.focus();
+    return;
+  }
+  const runId = ++llAnimId;
+  const values = linkedList.toArray();
+  if (values.length === 0) {
+    setStatus(llStatus, "List is empty.", "warn");
+    return;
+  }
+  setStatus(llStatus, `Searching for ${v}...`);
+  for (let i = 0; i < values.length; i++) {
+    if (runId !== llAnimId) return;
+    renderLinkedList(i, -1);
+    await sleep(320);
+    if (runId !== llAnimId) return;
+    if (values[i] === v) {
+      renderLinkedList(-1, i);
+      setStatus(llStatus, `Found ${v} at index ${i} (${i + 1} steps).`, "ok");
+      return;
+    }
+  }
+  renderLinkedList();
+  setStatus(llStatus, `${v} not found in the linked list.`, "warn");
+});
+
+document.getElementById("llDelete").addEventListener("click", () => {
+  llAnimId++;
+  const v = parseNumberInput(llInput);
+  if (v === null) {
+    setStatus(llStatus, "Enter a value to delete.", "warn");
+    llInput.focus();
+    return;
+  }
+  const removed = linkedList.deleteValue(v);
+  if (removed) {
+    llInput.value = "";
+    setStatus(llStatus, `Deleted first occurrence of ${v}.`, "ok");
+  } else {
+    setStatus(llStatus, `${v} was not found in the list.`, "warn");
+  }
+  renderLinkedList();
+});
+
+document.getElementById("llReverse").addEventListener("click", () => {
+  llAnimId++;
+  if (linkedList.length < 2) {
+    setStatus(llStatus, "Add at least 2 nodes to reverse.", "warn");
+    return;
+  }
+  linkedList.reverse();
+  setStatus(llStatus, "Reversed the linked list in O(n) time.", "ok");
+  renderLinkedList();
+});
+
+document.getElementById("llSample").addEventListener("click", () => {
+  llAnimId++;
+  linkedList.clear();
+  [10, 25, 37, 52, 74].forEach((v) => linkedList.insertTail(v));
+  setStatus(llStatus, "Loaded sample linked list.");
+  renderLinkedList();
+});
+
+document.getElementById("llClear").addEventListener("click", () => {
+  llAnimId++;
+  linkedList.clear();
+  setStatus(llStatus, "Cleared linked list.");
+  renderLinkedList();
+});
+
+/* ================= Binary Search Tree ================= */
+class BSTNode {
+  constructor(value) {
+    this.value = value;
+    this.left = null;
+    this.right = null;
+  }
+}
+
+class BinarySearchTree {
+  constructor() {
+    this.root = null;
+  }
+
+  insert(value) {
+    if (!this.root) {
+      this.root = new BSTNode(value);
+      return true;
+    }
+    let curr = this.root;
+    while (curr) {
+      if (value === curr.value) return false;
+      if (value < curr.value) {
+        if (!curr.left) {
+          curr.left = new BSTNode(value);
+          return true;
+        }
+        curr = curr.left;
+      } else {
+        if (!curr.right) {
+          curr.right = new BSTNode(value);
+          return true;
+        }
+        curr = curr.right;
+      }
+    }
+    return false;
+  }
+
+  delete(value) {
+    let deleted = false;
+    const removeNode = (node, val) => {
+      if (!node) return null;
+      if (val < node.value) {
+        node.left = removeNode(node.left, val);
+        return node;
+      }
+      if (val > node.value) {
+        node.right = removeNode(node.right, val);
+        return node;
+      }
+      deleted = true;
+      if (!node.left) return node.right;
+      if (!node.right) return node.left;
+      let succ = node.right;
+      while (succ.left) succ = succ.left;
+      node.value = succ.value;
+      node.right = removeNode(node.right, succ.value);
+      return node;
+    };
+    this.root = removeNode(this.root, value);
+    return deleted;
+  }
+
+  searchPath(value) {
+    const path = [];
+    let curr = this.root;
+    let found = false;
+    while (curr) {
+      path.push(curr.value);
+      if (value === curr.value) {
+        found = true;
+        break;
+      }
+      curr = value < curr.value ? curr.left : curr.right;
+    }
+    return { path, found };
+  }
+
+  traverse(order) {
+    const res = [];
+    if (!this.root) return res;
+    if (order === "levelorder") {
+      const q = [this.root];
+      while (q.length) {
+        const node = q.shift();
+        res.push(node.value);
+        if (node.left) q.push(node.left);
+        if (node.right) q.push(node.right);
+      }
+      return res;
+    }
+    const dfs = (node) => {
+      if (!node) return;
+      if (order === "preorder") res.push(node.value);
+      dfs(node.left);
+      if (order === "inorder") res.push(node.value);
+      dfs(node.right);
+      if (order === "postorder") res.push(node.value);
+    };
+    dfs(this.root);
+    return res;
+  }
+
+  count(node = this.root) {
+    if (!node) return 0;
+    return 1 + this.count(node.left) + this.count(node.right);
+  }
+
+  height(node = this.root) {
+    if (!node) return 0;
+    return 1 + Math.max(this.height(node.left), this.height(node.right));
+  }
+
+  clear() {
+    this.root = null;
+  }
+}
+
+const bst = new BinarySearchTree();
+[50, 30, 70, 20, 40, 60, 80].forEach((v) => bst.insert(v));
+let bstAnimId = 0;
+
+const bstForm = document.getElementById("bstForm");
+const bstInput = document.getElementById("bstInput");
+const bstView = document.getElementById("bstView");
+const bstCount = document.getElementById("bstCount");
+const bstHeight = document.getElementById("bstHeight");
+const bstStatus = document.getElementById("bstStatus");
+const bstTraversalOut = document.getElementById("bstTraversalOut");
+
+function renderBST(activeVal = null, foundVal = null) {
+  const count = bst.count();
+  const height = bst.height();
+  bstCount.textContent = String(count);
+  bstHeight.textContent = String(height);
+  bstView.innerHTML = "";
+
+  if (!bst.root) {
+    bstView.innerHTML = '<div class="empty-hint">BST is empty. Insert numbers or load the sample tree.</div>';
+    return;
+  }
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const width = Math.max(640, Math.pow(2, Math.min(height, 5)) * 34);
+  const levelGap = 64;
+  const svgHeight = Math.max(280, height * levelGap + 36);
+
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "bst-svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${svgHeight}`);
+  svg.style.height = `${svgHeight}px`;
+
+  const edgesGroup = document.createElementNS(svgNS, "g");
+  const nodesGroup = document.createElementNS(svgNS, "g");
+  svg.appendChild(edgesGroup);
+  svg.appendChild(nodesGroup);
+
+  const draw = (node, x, y, offset) => {
+    if (!node) return;
+    const nextOffset = Math.max(24, offset / 2);
+
+    if (node.left) {
+      const lx = x - offset;
+      const ly = y + levelGap;
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", String(x));
+      line.setAttribute("y1", String(y));
+      line.setAttribute("x2", String(lx));
+      line.setAttribute("y2", String(ly));
+      line.setAttribute("class", "bst-edge");
+      edgesGroup.appendChild(line);
+      draw(node.left, lx, ly, nextOffset);
+    }
+
+    if (node.right) {
+      const rx = x + offset;
+      const ry = y + levelGap;
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", String(x));
+      line.setAttribute("y1", String(y));
+      line.setAttribute("x2", String(rx));
+      line.setAttribute("y2", String(ry));
+      line.setAttribute("class", "bst-edge");
+      edgesGroup.appendChild(line);
+      draw(node.right, rx, ry, nextOffset);
+    }
+
+    const circle = document.createElementNS(svgNS, "circle");
+    circle.setAttribute("cx", String(x));
+    circle.setAttribute("cy", String(y));
+    circle.setAttribute("r", "19");
+    let cls = "bst-circle";
+    if (node.value === foundVal) cls += " found";
+    else if (node.value === activeVal) cls += " active";
+    circle.setAttribute("class", cls);
+    nodesGroup.appendChild(circle);
+
+    const text = document.createElementNS(svgNS, "text");
+    text.setAttribute("x", String(x));
+    text.setAttribute("y", String(y));
+    text.setAttribute("class", "bst-text");
+    text.textContent = String(node.value);
+    nodesGroup.appendChild(text);
+  };
+
+  draw(bst.root, width / 2, 34, width / 4);
+  bstView.appendChild(svg);
+}
+
+bstForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  bstAnimId++;
+  bstTraversalOut.hidden = true;
+  const v = parseNumberInput(bstInput);
+  if (v === null) {
+    setStatus(bstStatus, "Enter a valid number to insert.", "warn");
+    bstInput.focus();
+    return;
+  }
+  const inserted = bst.insert(v);
+  bstInput.value = "";
+  bstInput.focus();
+  if (inserted) {
+    setStatus(bstStatus, `Inserted ${v} into the BST.`, "ok");
+    renderBST(null, v);
+  } else {
+    setStatus(bstStatus, `${v} already exists in the BST (duplicates ignored).`, "warn");
+    renderBST(v, null);
+  }
+});
+
+document.getElementById("bstSearch").addEventListener("click", async () => {
+  const v = parseNumberInput(bstInput);
+  if (v === null) {
+    setStatus(bstStatus, "Enter a value to search.", "warn");
+    bstInput.focus();
+    return;
+  }
+  const runId = ++bstAnimId;
+  bstTraversalOut.hidden = true;
+  const { path, found } = bst.searchPath(v);
+  if (path.length === 0) {
+    setStatus(bstStatus, "BST is empty.", "warn");
+    return;
+  }
+  setStatus(bstStatus, `Searching for ${v}...`);
+  for (let i = 0; i < path.length; i++) {
+    if (runId !== bstAnimId) return;
+    const isLast = i === path.length - 1;
+    renderBST(isLast && found ? null : path[i], isLast && found ? path[i] : null);
+    await sleep(360);
+  }
+  if (runId !== bstAnimId) return;
+  if (found) {
+    setStatus(bstStatus, `Found ${v} in ${path.length} step(s): ${path.join(" → ")}.`, "ok");
+  } else {
+    renderBST();
+    setStatus(bstStatus, `${v} not found. Checked path: ${path.join(" → ")}.`, "warn");
+  }
+});
+
+document.getElementById("bstDelete").addEventListener("click", () => {
+  bstAnimId++;
+  bstTraversalOut.hidden = true;
+  const v = parseNumberInput(bstInput);
+  if (v === null) {
+    setStatus(bstStatus, "Enter a value to delete.", "warn");
+    bstInput.focus();
+    return;
+  }
+  const ok = bst.delete(v);
+  if (ok) {
+    bstInput.value = "";
+    setStatus(bstStatus, `Deleted ${v} from the BST.`, "ok");
+  } else {
+    setStatus(bstStatus, `${v} not found in the BST.`, "warn");
+  }
+  renderBST();
+});
+
+document.getElementById("bstSample").addEventListener("click", () => {
+  bstAnimId++;
+  bstTraversalOut.hidden = true;
+  bst.clear();
+  [50, 30, 70, 20, 40, 60, 80, 35, 65].forEach((v) => bst.insert(v));
+  setStatus(bstStatus, "Loaded sample BST.");
+  renderBST();
+});
+
+document.getElementById("bstClear").addEventListener("click", () => {
+  bstAnimId++;
+  bstTraversalOut.hidden = true;
+  bst.clear();
+  setStatus(bstStatus, "Cleared BST.");
+  renderBST();
+});
+
+document.querySelectorAll(".bst-traverse").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const order = btn.dataset.order;
+    const seq = bst.traverse(order);
+    if (seq.length === 0) {
+      setStatus(bstStatus, "BST is empty.", "warn");
+      return;
+    }
+    const runId = ++bstAnimId;
+    bstTraversalOut.hidden = false;
+    bstTraversalOut.innerHTML = `<strong>${btn.textContent}:</strong>`;
+    setStatus(bstStatus, `Running ${btn.textContent} traversal...`);
+
+    for (const val of seq) {
+      if (runId !== bstAnimId) return;
+      renderBST(val, null);
+      const chip = document.createElement("span");
+      chip.className = "traversal-chip";
+      chip.textContent = String(val);
+      bstTraversalOut.appendChild(chip);
+      await sleep(360);
+    }
+    if (runId !== bstAnimId) return;
+    renderBST();
+    setStatus(bstStatus, `${btn.textContent} traversal complete (${seq.length} nodes).`, "ok");
+  });
+});
+
+/* ================= Sorting Algorithms ================= */
+const SORT_META = {
+  bubble: "Bubble Sort \u00B7 Time: <code>O(n\u00B2)</code> (Best <code>O(n)</code>) \u00B7 Space: <code>O(1)</code>",
+  selection: "Selection Sort \u00B7 Time: <code>O(n\u00B2)</code> \u00B7 Space: <code>O(1)</code>",
+  insertion: "Insertion Sort \u00B7 Time: <code>O(n\u00B2)</code> (Best <code>O(n)</code>) \u00B7 Space: <code>O(1)</code>",
+  merge: "Merge Sort \u00B7 Time: <code>O(n log n)</code> \u00B7 Space: <code>O(n)</code>",
+  quick: "Quick Sort \u00B7 Avg Time: <code>O(n log n)</code>, Worst <code>O(n\u00B2)</code> \u00B7 Space: <code>O(log n)</code>"
+};
+
+let sortArr = [];
+let sortRunId = 0;
+let isSorting = false;
+let comparisons = 0;
+let swaps = 0;
+
+const sortAlgo = document.getElementById("sortAlgo");
+const sortSize = document.getElementById("sortSize");
+const sortSizeVal = document.getElementById("sortSizeVal");
+const sortSpeed = document.getElementById("sortSpeed");
+const sortComplexity = document.getElementById("sortComplexity");
+const sortComparisonsEl = document.getElementById("sortComparisons");
+const sortSwapsEl = document.getElementById("sortSwaps");
+const sortStatus = document.getElementById("sortStatus");
+const sortView = document.getElementById("sortView");
+const generateBtn = document.getElementById("generate");
+const sortBtn = document.getElementById("sort");
+const sortStopBtn = document.getElementById("sortStop");
+
+function getSortDelay() {
+  const speed = Number(sortSpeed.value);
+  return Math.max(8, Math.round(260 - speed * 2.5));
+}
+
+function updateSortMetrics() {
+  sortComparisonsEl.textContent = String(comparisons);
+  sortSwapsEl.textContent = String(swaps);
+}
+
+function setSortingUI(active) {
+  isSorting = active;
+  sortBtn.disabled = active;
+  sortAlgo.disabled = active;
+  sortSize.disabled = active;
+  sortStopBtn.disabled = !active;
+}
+
+function renderSort(state = {}) {
+  const { compare = [], swap = [], pivot = -1, sorted = new Set() } = state;
+  const compareSet = new Set(compare);
+  const swapSet = new Set(swap);
+  const maxVal = Math.max(...sortArr, 100);
+  const showLabels = sortArr.length <= 24;
+
+  sortView.innerHTML = "";
+  sortArr.forEach((val, idx) => {
+    const bar = document.createElement("div");
+    bar.className = "sort-bar";
+    if (swapSet.has(idx)) bar.classList.add("swap");
+    else if (idx === pivot) bar.classList.add("pivot");
+    else if (compareSet.has(idx)) bar.classList.add("compare");
+    else if (sorted.has(idx)) bar.classList.add("sorted");
+
+    bar.style.height = `${Math.max(12, Math.round((val / maxVal) * 220))}px`;
+    bar.title = `Index ${idx}: ${val}`;
+    if (showLabels) bar.textContent = String(val);
+    sortView.appendChild(bar);
+  });
+}
+
+function generateSortArray() {
+  sortRunId++;
+  setSortingUI(false);
+  const n = Number(sortSize.value);
+  sortArr = Array.from({ length: n }, () => randInt(12, 190));
+  comparisons = 0;
+  swaps = 0;
+  updateSortMetrics();
+  setStatus(sortStatus, `Generated ${n} random values. Click Sort to begin.`);
+  renderSort();
+}
+
+async function bubbleSort(runId) {
+  const sorted = new Set();
+  const n = sortArr.length;
+  for (let i = 0; i < n; i++) {
+    let swapped = false;
+    for (let j = 0; j < n - i - 1; j++) {
+      if (runId !== sortRunId) return false;
+      comparisons++;
+      updateSortMetrics();
+      renderSort({ compare: [j, j + 1], sorted });
+      await sleep(getSortDelay());
+      if (runId !== sortRunId) return false;
+
+      if (sortArr[j] > sortArr[j + 1]) {
+        [sortArr[j], sortArr[j + 1]] = [sortArr[j + 1], sortArr[j]];
+        swaps++;
+        swapped = true;
+        updateSortMetrics();
+        renderSort({ swap: [j, j + 1], sorted });
+        await sleep(getSortDelay());
+      }
+    }
+    sorted.add(n - 1 - i);
+    if (!swapped) {
+      for (let k = 0; k < n - i - 1; k++) sorted.add(k);
+      break;
+    }
+  }
+  return true;
+}
+
+async function selectionSort(runId) {
+  const sorted = new Set();
+  const n = sortArr.length;
+  for (let i = 0; i < n; i++) {
+    let minIdx = i;
+    for (let j = i + 1; j < n; j++) {
+      if (runId !== sortRunId) return false;
+      comparisons++;
+      updateSortMetrics();
+      renderSort({ compare: [minIdx, j], pivot: minIdx, sorted });
+      await sleep(getSortDelay());
+      if (sortArr[j] < sortArr[minIdx]) minIdx = j;
+    }
+    if (runId !== sortRunId) return false;
+    if (minIdx !== i) {
+      [sortArr[i], sortArr[minIdx]] = [sortArr[minIdx], sortArr[i]];
+      swaps++;
+      updateSortMetrics();
+      renderSort({ swap: [i, minIdx], sorted });
+      await sleep(getSortDelay());
+    }
+    sorted.add(i);
+  }
+  return true;
+}
+
+async function insertionSort(runId) {
+  const sorted = new Set([0]);
+  const n = sortArr.length;
+  for (let i = 1; i < n; i++) {
+    const key = sortArr[i];
+    let j = i - 1;
+    while (j >= 0) {
+      if (runId !== sortRunId) return false;
+      comparisons++;
+      updateSortMetrics();
+      renderSort({ compare: [j, j + 1], sorted });
+      await sleep(getSortDelay());
+      if (sortArr[j] > key) {
+        sortArr[j + 1] = sortArr[j];
+        swaps++;
+        updateSortMetrics();
+        renderSort({ swap: [j, j + 1], sorted });
+        await sleep(getSortDelay());
+        j--;
+      } else {
+        break;
+      }
+    }
+    sortArr[j + 1] = key;
+    sorted.add(i);
+  }
+  return true;
+}
+
+async function mergeSort(runId) {
+  const merge = async (l, m, r) => {
+    const left = sortArr.slice(l, m + 1);
+    const right = sortArr.slice(m + 1, r + 1);
+    let i = 0;
+    let j = 0;
+    let k = l;
+
+    while (i < left.length && j < right.length) {
+      if (runId !== sortRunId) return false;
+      comparisons++;
+      updateSortMetrics();
+      renderSort({ compare: [l + i, m + 1 + j] });
+      await sleep(getSortDelay());
+      if (left[i] <= right[j]) {
+        sortArr[k] = left[i++];
+      } else {
+        sortArr[k] = right[j++];
+      }
+      swaps++;
+      updateSortMetrics();
+      renderSort({ swap: [k] });
+      await sleep(getSortDelay());
+      k++;
+    }
+
+    while (i < left.length) {
+      if (runId !== sortRunId) return false;
+      sortArr[k] = left[i++];
+      swaps++;
+      updateSortMetrics();
+      renderSort({ swap: [k] });
+      await sleep(getSortDelay());
+      k++;
+    }
+
+    while (j < right.length) {
+      if (runId !== sortRunId) return false;
+      sortArr[k] = right[j++];
+      swaps++;
+      updateSortMetrics();
+      renderSort({ swap: [k] });
+      await sleep(getSortDelay());
+      k++;
+    }
+    return true;
+  };
+
+  const split = async (l, r) => {
+    if (l >= r) return true;
+    if (runId !== sortRunId) return false;
+    const m = Math.floor((l + r) / 2);
+    if (!(await split(l, m))) return false;
+    if (!(await split(m + 1, r))) return false;
+    return merge(l, m, r);
+  };
+
+  return split(0, sortArr.length - 1);
+}
+
+async function quickSort(runId) {
+  const sorted = new Set();
+
+  const partition = async (low, high) => {
+    const pivotVal = sortArr[high];
+    let i = low - 1;
+
+    for (let j = low; j < high; j++) {
+      if (runId !== sortRunId) return -1;
+      comparisons++;
+      updateSortMetrics();
+      renderSort({ compare: [j], pivot: high, sorted });
+      await sleep(getSortDelay());
+      if (sortArr[j] < pivotVal) {
+        i++;
+        if (i !== j) {
+          [sortArr[i], sortArr[j]] = [sortArr[j], sortArr[i]];
+          swaps++;
+          updateSortMetrics();
+          renderSort({ swap: [i, j], pivot: high, sorted });
+          await sleep(getSortDelay());
+        }
+      }
+    }
+    if (runId !== sortRunId) return -1;
+    if (i + 1 !== high) {
+      [sortArr[i + 1], sortArr[high]] = [sortArr[high], sortArr[i + 1]];
+      swaps++;
+      updateSortMetrics();
+      renderSort({ swap: [i + 1, high], sorted });
+      await sleep(getSortDelay());
+    }
+    sorted.add(i + 1);
+    return i + 1;
+  };
+
+  const recurse = async (low, high) => {
+    if (low > high) return true;
+    if (low === high) {
+      sorted.add(low);
+      return true;
+    }
+    const p = await partition(low, high);
+    if (p === -1) return false;
+    if (!(await recurse(low, p - 1))) return false;
+    return recurse(p + 1, high);
+  };
+
+  return recurse(0, sortArr.length - 1);
+}
+
+sortAlgo.addEventListener("change", () => {
+  sortComplexity.innerHTML = SORT_META[sortAlgo.value];
+});
+
+sortSize.addEventListener("input", () => {
+  sortSizeVal.textContent = sortSize.value;
+  generateSortArray();
+});
+
+generateBtn.addEventListener("click", generateSortArray);
+
+sortStopBtn.addEventListener("click", () => {
+  sortRunId++;
+  setSortingUI(false);
+  renderSort();
+  setStatus(sortStatus, "Sorting stopped.", "warn");
+});
+
+sortBtn.addEventListener("click", async () => {
+  if (isSorting) return;
+  const runId = ++sortRunId;
+  comparisons = 0;
+  swaps = 0;
+  updateSortMetrics();
+  setSortingUI(true);
+
+  const algo = sortAlgo.value;
+  const label = sortAlgo.options[sortAlgo.selectedIndex].text;
+  setStatus(sortStatus, `Running ${label}...`);
+
+  let completed = false;
+  if (algo === "bubble") completed = await bubbleSort(runId);
+  else if (algo === "selection") completed = await selectionSort(runId);
+  else if (algo === "insertion") completed = await insertionSort(runId);
+  else if (algo === "merge") completed = await mergeSort(runId);
+  else if (algo === "quick") completed = await quickSort(runId);
+
+  if (runId !== sortRunId) return;
+  setSortingUI(false);
+  if (completed) {
+    const allSorted = new Set(sortArr.map((_, i) => i));
+    renderSort({ sorted: allSorted });
+    setStatus(
+      sortStatus,
+      `${label} finished in ${comparisons} comparisons and ${swaps} swaps/writes.`,
+      "ok"
+    );
+  }
+});
+
+/* ================= Searching Algorithms ================= */
+let searchArr = [];
+let searchRunId = 0;
+
+const searchForm = document.getElementById("searchForm");
+const searchAlgo = document.getElementById("searchAlgo");
+const searchInput = document.getElementById("searchInput");
+const searchView = document.getElementById("searchView");
+const searchSteps = document.getElementById("searchSteps");
+const searchComplexity = document.getElementById("searchComplexity");
+const searchStatus = document.getElementById("searchStatus");
+const searchRunBtn = document.getElementById("searchRun");
+const searchStopBtn = document.getElementById("searchStop");
+
+function generateSearchArray() {
+  searchRunId++;
+  setSearchingUI(false);
+  const set = new Set();
+  while (set.size < 14) set.add(randInt(4, 98));
+  searchArr = Array.from(set);
+  if (searchAlgo.value === "binary") {
+    searchArr.sort((a, b) => a - b);
+  }
+  searchSteps.textContent = "0";
+  setStatus(searchStatus, "Enter a target value (or click any box) to search.");
+  renderSearch();
+}
+
+function setSearchingUI(active) {
+  searchRunBtn.disabled = active;
+  searchAlgo.disabled = active;
+  searchStopBtn.disabled = !active;
+}
+
+function renderSearch(state = {}) {
+  const { low = 0, high = searchArr.length - 1, checking = -1, found = -1, eliminated = new Set() } = state;
+  const isBinary = searchAlgo.value === "binary";
+  searchView.innerHTML = "";
+
+  searchArr.forEach((val, idx) => {
+    const cell = document.createElement("div");
+    cell.className = "search-cell";
+
+    const ptr = document.createElement("span");
+    ptr.className = "search-ptr";
+    const labels = [];
+    if (isBinary && state.showPointers) {
+      if (idx === low) labels.push("L");
+      if (idx === checking) labels.push("M");
+      if (idx === high) labels.push("H");
+    } else if (!isBinary && idx === checking) {
+      labels.push("i");
+    }
+    ptr.textContent = labels.join("/");
+
+    const box = document.createElement("div");
+    box.className = "search-box";
+    if (idx === found) box.classList.add("found");
+    else if (idx === checking) box.classList.add("checking");
+    else if (eliminated.has(idx)) box.classList.add("dim");
+    box.textContent = String(val);
+    box.title = "Click to use as target";
+    box.addEventListener("click", () => {
+      searchInput.value = String(val);
+      searchInput.focus();
+    });
+
+    const idxEl = document.createElement("span");
+    idxEl.className = "search-idx";
+    idxEl.textContent = `[${idx}]`;
+
+    cell.appendChild(ptr);
+    cell.appendChild(box);
+    cell.appendChild(idxEl);
+    searchView.appendChild(cell);
+  });
+}
+
+searchAlgo.addEventListener("change", () => {
+  if (searchAlgo.value === "binary") {
+    searchComplexity.innerHTML = "Binary Search &middot; Time: <code>O(log n)</code> &middot; Requires sorted array";
+  } else {
+    searchComplexity.innerHTML = "Linear Search &middot; Time: <code>O(n)</code> &middot; Works on any array";
+  }
+  generateSearchArray();
+});
+
+document.getElementById("searchGenerate").addEventListener("click", generateSearchArray);
+
+searchStopBtn.addEventListener("click", () => {
+  searchRunId++;
+  setSearchingUI(false);
+  renderSearch();
+  setStatus(searchStatus, "Search stopped.", "warn");
+});
+
+searchForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const target = parseNumberInput(searchInput);
+  if (target === null) {
+    setStatus(searchStatus, "Enter a valid target number to search.", "warn");
+    searchInput.focus();
+    return;
+  }
+
+  const runId = ++searchRunId;
+  setSearchingUI(true);
+  let steps = 0;
+  searchSteps.textContent = "0";
+  const eliminated = new Set();
+
+  if (searchAlgo.value === "linear") {
+    setStatus(searchStatus, `Linear searching for ${target}...`);
+    for (let i = 0; i < searchArr.length; i++) {
+      if (runId !== searchRunId) return;
+      steps++;
+      searchSteps.textContent = String(steps);
+      renderSearch({ checking: i, eliminated });
+      await sleep(340);
+      if (runId !== searchRunId) return;
+      if (searchArr[i] === target) {
+        renderSearch({ found: i, eliminated });
+        setStatus(searchStatus, `Found ${target} at index ${i} in ${steps} step(s).`, "ok");
+        setSearchingUI(false);
+        return;
+      }
+      eliminated.add(i);
+    }
+    renderSearch({ eliminated });
+    setStatus(searchStatus, `${target} not found after ${steps} step(s).`, "warn");
+    setSearchingUI(false);
+    return;
+  }
+
+  // Binary Search
+  let low = 0;
+  let high = searchArr.length - 1;
+  setStatus(searchStatus, `Binary searching for ${target}...`);
+
+  while (low <= high) {
+    if (runId !== searchRunId) return;
+    const mid = Math.floor((low + high) / 2);
+    steps++;
+    searchSteps.textContent = String(steps);
+    renderSearch({ low, high, checking: mid, eliminated, showPointers: true });
+    await sleep(520);
+    if (runId !== searchRunId) return;
+
+    if (searchArr[mid] === target) {
+      renderSearch({ low, high, found: mid, eliminated, showPointers: true });
+      setStatus(searchStatus, `Found ${target} at index ${mid} in ${steps} step(s).`, "ok");
+      setSearchingUI(false);
+      return;
+    }
+
+    if (searchArr[mid] < target) {
+      for (let i = low; i <= mid; i++) eliminated.add(i);
+      low = mid + 1;
+    } else {
+      for (let i = mid; i <= high; i++) eliminated.add(i);
+      high = mid - 1;
+    }
+  }
+
+  renderSearch({ eliminated });
+  setStatus(searchStatus, `${target} not found after ${steps} step(s).`, "warn");
+  setSearchingUI(false);
+});
+
+/* ================= Initial Render ================= */
 renderStack();
 renderQueue();
-renderSort(-1, -1);
+renderLinkedList();
+renderBST();
+generateSortArray();
+generateSearchArray();

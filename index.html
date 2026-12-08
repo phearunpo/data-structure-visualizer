@@ -3,40 +3,221 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Data Structure Visualizer</title>
+  <title>Data Structure &amp; Algorithm Visualizer</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="app">
-    <h1>Data Structure Visualizer</h1>
-
-    <section class="panel">
-      <h2>Stack</h2>
-      <div class="controls">
-        <input id="stackInput" type="number" placeholder="Value" />
-        <button id="stackPush">Push</button>
-        <button id="stackPop">Pop</button>
+    <header class="app-header">
+      <div>
+        <h1>DSA Visualizer</h1>
+        <p class="subtitle">Interactive playground for core data structures, sorting, and searching algorithms</p>
       </div>
-      <div id="stackView" class="bars"></div>
+      <nav class="tabs" role="tablist" aria-label="DSA categories">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="linear">Stack &amp; Queue</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="linkedlist">Linked List</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="bst">Binary Search Tree</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="sorting">Sorting</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="searching">Searching</button>
+      </nav>
+    </header>
+
+    <!-- Stack & Queue -->
+    <section id="tab-linear" class="tab-panel active" role="tabpanel">
+      <div class="grid-two">
+        <!-- Stack -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Stack <span class="badge">LIFO</span></h2>
+              <p class="meta">Push / Pop / Peek: <code>O(1)</code> &middot; Size: <strong id="stackSize">0</strong></p>
+            </div>
+          </div>
+          <form id="stackForm" class="controls">
+            <input id="stackInput" type="number" placeholder="Value" aria-label="Stack value" />
+            <button type="submit" id="stackPush">Push</button>
+            <button type="button" id="stackPop" class="btn-secondary">Pop</button>
+            <button type="button" id="stackPeek" class="btn-secondary">Peek</button>
+            <button type="button" id="stackRandom" class="btn-ghost">Random</button>
+            <button type="button" id="stackClear" class="btn-danger">Clear</button>
+          </form>
+          <p id="stackStatus" class="status" aria-live="polite">Push a number to start.</p>
+          <div id="stackView" class="stage stack-stage"></div>
+        </article>
+
+        <!-- Queue -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Queue <span class="badge">FIFO</span></h2>
+              <p class="meta">Enqueue / Dequeue / Peek: <code>O(1)</code> &middot; Size: <strong id="queueSize">0</strong></p>
+            </div>
+          </div>
+          <form id="queueForm" class="controls">
+            <input id="queueInput" type="number" placeholder="Value" aria-label="Queue value" />
+            <button type="submit" id="queueEnq">Enqueue</button>
+            <button type="button" id="queueDeq" class="btn-secondary">Dequeue</button>
+            <button type="button" id="queuePeek" class="btn-secondary">Peek</button>
+            <button type="button" id="queueRandom" class="btn-ghost">Random</button>
+            <button type="button" id="queueClear" class="btn-danger">Clear</button>
+          </form>
+          <p id="queueStatus" class="status" aria-live="polite">Enqueue a number to start.</p>
+          <div id="queueView" class="stage queue-stage"></div>
+        </article>
+      </div>
     </section>
 
-    <section class="panel">
-      <h2>Queue</h2>
-      <div class="controls">
-        <input id="queueInput" type="number" placeholder="Value" />
-        <button id="queueEnq">Enqueue</button>
-        <button id="queueDeq">Dequeue</button>
-      </div>
-      <div id="queueView" class="bars horizontal"></div>
+    <!-- Singly Linked List -->
+    <section id="tab-linkedlist" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Singly Linked List</h2>
+            <p class="meta">
+              Insert Head: <code>O(1)</code> &middot; Insert Tail / Search / Delete: <code>O(n)</code>
+              &middot; Length: <strong id="llSize">0</strong>
+            </p>
+          </div>
+        </div>
+        <form id="llForm" class="controls">
+          <input id="llInput" type="number" placeholder="Value" aria-label="Linked list value" />
+          <button type="submit" id="llAddTail">Insert Tail</button>
+          <button type="button" id="llAddHead" class="btn-secondary">Insert Head</button>
+          <button type="button" id="llSearch" class="btn-secondary">Search</button>
+          <button type="button" id="llDelete" class="btn-secondary">Delete</button>
+          <button type="button" id="llReverse" class="btn-ghost">Reverse</button>
+          <button type="button" id="llSample" class="btn-ghost">Sample</button>
+          <button type="button" id="llClear" class="btn-danger">Clear</button>
+        </form>
+        <p id="llStatus" class="status" aria-live="polite">Insert values or load a sample list.</p>
+        <div id="llView" class="stage ll-stage"></div>
+      </article>
     </section>
 
-    <section class="panel">
-      <h2>Sorting Animation (Bubble Sort)</h2>
-      <div class="controls">
-        <button id="generate">Generate</button>
-        <button id="sort">Sort</button>
-      </div>
-      <div id="sortView" class="sort-bars"></div>
+    <!-- Binary Search Tree -->
+    <section id="tab-bst" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Binary Search Tree (BST)</h2>
+            <p class="meta">
+              Avg Insert / Search / Delete: <code>O(log n)</code> &middot; Nodes: <strong id="bstCount">0</strong>
+              &middot; Height: <strong id="bstHeight">0</strong>
+            </p>
+          </div>
+        </div>
+        <form id="bstForm" class="controls">
+          <input id="bstInput" type="number" placeholder="Value" aria-label="BST value" />
+          <button type="submit" id="bstInsert">Insert</button>
+          <button type="button" id="bstSearch" class="btn-secondary">Search</button>
+          <button type="button" id="bstDelete" class="btn-secondary">Delete</button>
+          <button type="button" id="bstSample" class="btn-ghost">Sample Tree</button>
+          <button type="button" id="bstClear" class="btn-danger">Clear</button>
+        </form>
+        <div class="controls sub-controls">
+          <span class="control-label">Traverse:</span>
+          <button type="button" class="btn-ghost bst-traverse" data-order="inorder">In-order</button>
+          <button type="button" class="btn-ghost bst-traverse" data-order="preorder">Pre-order</button>
+          <button type="button" class="btn-ghost bst-traverse" data-order="postorder">Post-order</button>
+          <button type="button" class="btn-ghost bst-traverse" data-order="levelorder">Level-order (BFS)</button>
+        </div>
+        <p id="bstStatus" class="status" aria-live="polite">Insert values or load a sample tree.</p>
+        <div id="bstTraversalOut" class="traversal-out" hidden></div>
+        <div id="bstView" class="stage bst-stage"></div>
+      </article>
+    </section>
+
+    <!-- Sorting Algorithms -->
+    <section id="tab-sorting" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Sorting Visualizer</h2>
+            <p id="sortComplexity" class="meta">Bubble Sort &middot; Time: <code>O(n&sup2;)</code> &middot; Space: <code>O(1)</code></p>
+          </div>
+          <div class="metrics">
+            <span>Comparisons: <strong id="sortComparisons">0</strong></span>
+            <span>Swaps/Writes: <strong id="sortSwaps">0</strong></span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <label class="inline-field">
+            <span>Algorithm</span>
+            <select id="sortAlgo" aria-label="Sorting algorithm">
+              <option value="bubble">Bubble Sort</option>
+              <option value="selection">Selection Sort</option>
+              <option value="insertion">Insertion Sort</option>
+              <option value="merge">Merge Sort</option>
+              <option value="quick">Quick Sort</option>
+            </select>
+          </label>
+
+          <label class="inline-field">
+            <span>Size (<strong id="sortSizeVal">20</strong>)</span>
+            <input id="sortSize" type="range" min="8" max="45" value="20" aria-label="Array size" />
+          </label>
+
+          <label class="inline-field">
+            <span>Speed</span>
+            <input id="sortSpeed" type="range" min="1" max="100" value="70" aria-label="Animation speed" />
+          </label>
+
+          <button type="button" id="generate" class="btn-secondary">Generate</button>
+          <button type="button" id="sort">Sort</button>
+          <button type="button" id="sortStop" class="btn-danger" disabled>Stop</button>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot dot-default"></i>Unsorted</span>
+          <span><i class="dot dot-compare"></i>Comparing</span>
+          <span><i class="dot dot-swap"></i>Swapping / Writing</span>
+          <span><i class="dot dot-pivot"></i>Pivot</span>
+          <span><i class="dot dot-sorted"></i>Sorted</span>
+        </div>
+
+        <p id="sortStatus" class="status" aria-live="polite">Choose an algorithm and click Sort.</p>
+        <div id="sortView" class="stage sort-bars"></div>
+      </article>
+    </section>
+
+    <!-- Searching Algorithms -->
+    <section id="tab-searching" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Searching Visualizer</h2>
+            <p id="searchComplexity" class="meta">Binary Search &middot; Time: <code>O(log n)</code> &middot; Requires sorted array</p>
+          </div>
+          <div class="metrics">
+            <span>Steps: <strong id="searchSteps">0</strong></span>
+          </div>
+        </div>
+
+        <form id="searchForm" class="controls">
+          <label class="inline-field">
+            <span>Algorithm</span>
+            <select id="searchAlgo" aria-label="Searching algorithm">
+              <option value="binary">Binary Search</option>
+              <option value="linear">Linear Search</option>
+            </select>
+          </label>
+          <input id="searchInput" type="number" placeholder="Target value" aria-label="Target value" />
+          <button type="submit" id="searchRun">Search</button>
+          <button type="button" id="searchGenerate" class="btn-secondary">New Array</button>
+          <button type="button" id="searchStop" class="btn-danger" disabled>Stop</button>
+        </form>
+
+        <div class="legend">
+          <span><i class="dot dot-default"></i>Active Range</span>
+          <span><i class="dot dot-compare"></i>Checking / Mid</span>
+          <span><i class="dot dot-sorted"></i>Found</span>
+          <span><i class="dot dot-dim"></i>Eliminated</span>
+        </div>
+
+        <p id="searchStatus" class="status" aria-live="polite">Enter a target value (or click any box) to search.</p>
+        <div id="searchView" class="stage search-stage"></div>
+      </article>
     </section>
   </main>
   <script src="app.js"></script>
