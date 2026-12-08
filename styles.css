@@ -898,6 +898,107 @@ select:focus-visible {
 .dot-visited { background: #38bdf8; }
 .dot-path { background: #facc15; }
 
+/* Node-Edge Graph Traversal */
+.graph-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 12px;
+  align-items: start;
+}
+
+.graph-stage {
+  min-height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.graph-svg {
+  width: 100%;
+  min-width: 480px;
+  height: 320px;
+  display: block;
+}
+
+.graph-edge {
+  stroke: #94a3b8;
+  stroke-width: 2.5;
+  transition: stroke 0.18s ease, stroke-width 0.18s ease;
+}
+
+.graph-edge.active {
+  stroke: var(--compare);
+  stroke-width: 4;
+}
+
+.graph-edge.path {
+  stroke: var(--sorted);
+  stroke-width: 4.5;
+}
+
+.graph-weight-bg {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+
+.graph-weight-text {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.graph-node-circle {
+  fill: var(--primary);
+  stroke: var(--surface);
+  stroke-width: 3;
+  transition: fill 0.18s ease;
+}
+
+.graph-node-circle.active { fill: var(--compare); }
+.graph-node-circle.visited { fill: #38bdf8; }
+.graph-node-circle.path { fill: var(--sorted); }
+
+.graph-side {
+  display: grid;
+  gap: 10px;
+}
+
+.graph-info-card {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.dist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.dist-table th,
+.dist-table td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dist-table tr.active-row {
+  background: rgba(245, 158, 11, 0.2);
+  font-weight: 700;
+}
+
+.dist-table tr.path-row {
+  background: rgba(16, 185, 129, 0.18);
+  font-weight: 700;
+}
+
 /* Pathfinding Grid */
 .pf-stage {
   display: flex;
@@ -983,7 +1084,8 @@ select:focus-visible {
 
 @media (max-width: 820px) {
   .grid-two,
-  .sort-layout {
+  .sort-layout,
+  .graph-layout {
     grid-template-columns: 1fr;
   }
 }

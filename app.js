@@ -2091,6 +2091,393 @@ searchForm.addEventListener("submit", async (e) => {
   setSearchingUI(false);
 });
 
+/* ================= Node-Edge Graph Traversal & Dijkstra ================= */
+const GT_NODES = [
+  { id: "A", x: 90, y: 160 },
+  { id: "B", x: 220, y: 65 },
+  { id: "C", x: 220, y: 255 },
+  { id: "D", x: 370, y: 160 },
+  { id: "E", x: 510, y: 65 },
+  { id: "F", x: 510, y: 255 },
+  { id: "G", x: 630, y: 160 }
+];
+
+const GT_PRESETS = {
+  weighted: [
+    ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
+    ["C", "D", 8], ["C", "F", 10], ["D", "E", 2], ["D", "F", 3],
+    ["E", "G", 3], ["F", "G", 5]
+  ],
+  cyclic: [
+    ["A", "B", 2], ["A", "C", 3], ["B", "E", 4], ["C", "F", 2],
+    ["B", "D", 1], ["D", "C", 2], ["D", "E", 3], ["D", "F", 4],
+    ["E", "G", 2], ["F", "G", 1]
+  ],
+  tree: [
+    ["A", "B", 3], ["A", "C", 4], ["B", "D", 2], ["B", "E", 5],
+    ["C", "F", 6], ["E", "G", 1]
+  ]
+};
+
+const GT_META = {
+  bfs: "BFS Traversal \u00B7 Time: <code>O(V + E)</code> \u00B7 Explores level-by-level using a Queue",
+  dfs: "DFS Traversal \u00B7 Time: <code>O(V + E)</code> \u00B7 Explores deep branches using a Stack",
+  dijkstra: "Dijkstra's Shortest Path \u00B7 Time: <code>O((V + E) log V)</code> \u00B7 Relax weighted edges greedily"
+};
+
+let gtEdges = [];
+let gtRunId = 0;
+
+const gtAlgo = document.getElementById("gtAlgo");
+const gtPreset = document.getElementById("gtPreset");
+const gtStart = document.getElementById("gtStart");
+const gtTarget = document.getElementById("gtTarget");
+const gtTargetWrap = document.getElementById("gtTargetWrap");
+const gtFrom = document.getElementById("gtFrom");
+const gtTo = document.getElementById("gtTo");
+const gtWeight = document.getElementById("gtWeight");
+const gtEdgeForm = document.getElementById("gtEdgeForm");
+const gtComplexity = document.getElementById("gtComplexity");
+const gtStatus = document.getElementById("gtStatus");
+const gtView = document.getElementById("gtView");
+const gtFrontierTitle = document.getElementById("gtFrontierTitle");
+const gtFrontier = document.getElementById("gtFrontier");
+const gtOrder = document.getElementById("gtOrder");
+const gtDistBox = document.getElementById("gtDistBox");
+const gtDistBody = document.getElementById("gtDistBody");
+const gtRunBtn = document.getElementById("gtRun");
+const gtStopBtn = document.getElementById("gtStop");
+
+function populateGraphSelects() {
+  [gtStart, gtFrom, gtTo].forEach((sel) => {
+    sel.innerHTML = "";
+    GT_NODES.forEach((n) => {
+      const opt = document.createElement("option");
+      opt.value = n.id;
+      opt.textContent = n.id;
+      sel.appendChild(opt);
+    });
+  });
+  gtStart.value = "A";
+  gtFrom.value = "A";
+  gtTo.value = "D";
+
+  gtTarget.innerHTML = '<option value="ALL">All Nodes</option>';
+  GT_NODES.forEach((n) => {
+    const opt = document.createElement("option");
+    opt.value = n.id;
+    opt.textContent = n.id;
+    gtTarget.appendChild(opt);
+  });
+  gtTarget.value = "G";
+}
+
+function gtEdgeKey(u, v) {
+  return u < v ? `${u}-${v}` : `${v}-${u}`;
+}
+
+function gtAdjList() {
+  const adj = new Map(GT_NODES.map((n) => [n.id, []]));
+  gtEdges.forEach(([u, v, w]) => {
+    adj.get(u).push({ to: v, w });
+    adj.get(v).push({ to: u, w });
+  });
+  adj.forEach((list) => list.sort((a, b) => a.to.localeCompare(b.to)));
+  return adj;
+}
+
+function setGraphUI(running) {
+  gtRunBtn.disabled = running;
+  gtAlgo.disabled = running;
+  gtPreset.disabled = running;
+  gtStart.disabled = running;
+  gtTarget.disabled = running;
+  gtStopBtn.disabled = !running;
+}
+
+function renderGraphSide(frontier = [], order = [], distMap = null, prevMap = null, activeNode = null, pathNodes = new Set()) {
+  gtFrontierTitle.textContent = gtAlgo.value === "dfs"
+    ? "Stack (top on right)"
+    : gtAlgo.value === "dijkstra"
+      ? "Priority Queue (node:dist)"
+      : "Queue (front on left)";
+
+  gtFrontier.innerHTML = frontier.length
+    ? frontier.map((x) => `<span class="traversal-chip">${x}</span>`).join("")
+    : '<span class="ht-empty">empty</span>';
+
+  gtOrder.innerHTML = order.length
+    ? order.map((x) => `<span class="traversal-chip">${x}</span>`).join("")
+    : '<span class="ht-empty">none yet</span>';
+
+  if (distMap) {
+    gtDistBox.hidden = false;
+    gtDistBody.innerHTML = "";
+    GT_NODES.forEach((n) => {
+      const tr = document.createElement("tr");
+      if (n.id === activeNode) tr.className = "active-row";
+      else if (pathNodes.has(n.id)) tr.className = "path-row";
+      const d = distMap.get(n.id);
+      const p = prevMap.get(n.id);
+      tr.innerHTML = `<td><strong>${n.id}</strong></td><td>${d === Infinity ? "∞" : d}</td><td>${p ?? "—"}</td>`;
+      gtDistBody.appendChild(tr);
+    });
+  } else {
+    gtDistBox.hidden = true;
+  }
+}
+
+function renderGraphSVG(state = {}) {
+  const { activeNode = null, visited = new Set(), pathNodes = new Set(), activeEdge = null, pathEdges = new Set() } = state;
+  const nodeMap = new Map(GT_NODES.map((n) => [n.id, n]));
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  gtView.innerHTML = "";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "graph-svg");
+  svg.setAttribute("viewBox", "0 0 720 320");
+
+  const edgesG = document.createElementNS(svgNS, "g");
+  const weightsG = document.createElementNS(svgNS, "g");
+  const nodesG = document.createElementNS(svgNS, "g");
+  svg.appendChild(edgesG);
+  svg.appendChild(weightsG);
+  svg.appendChild(nodesG);
+
+  gtEdges.forEach(([u, v, w]) => {
+    const a = nodeMap.get(u);
+    const b = nodeMap.get(v);
+    const ek = gtEdgeKey(u, v);
+
+    const line = document.createElementNS(svgNS, "line");
+    line.setAttribute("x1", String(a.x));
+    line.setAttribute("y1", String(a.y));
+    line.setAttribute("x2", String(b.x));
+    line.setAttribute("y2", String(b.y));
+    let cls = "graph-edge";
+    if (pathEdges.has(ek)) cls += " path";
+    else if (activeEdge === ek) cls += " active";
+    line.setAttribute("class", cls);
+    edgesG.appendChild(line);
+
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const rect = document.createElementNS(svgNS, "rect");
+    rect.setAttribute("x", String(mx - 12));
+    rect.setAttribute("y", String(my - 10));
+    rect.setAttribute("width", "24");
+    rect.setAttribute("height", "20");
+    rect.setAttribute("rx", "5");
+    rect.setAttribute("class", "graph-weight-bg");
+    weightsG.appendChild(rect);
+
+    const wt = document.createElementNS(svgNS, "text");
+    wt.setAttribute("x", String(mx));
+    wt.setAttribute("y", String(my));
+    wt.setAttribute("class", "graph-weight-text");
+    wt.textContent = String(w);
+    weightsG.appendChild(wt);
+  });
+
+  GT_NODES.forEach((n) => {
+    const circle = document.createElementNS(svgNS, "circle");
+    circle.setAttribute("cx", String(n.x));
+    circle.setAttribute("cy", String(n.y));
+    circle.setAttribute("r", "22");
+    let cls = "graph-node-circle";
+    if (n.id === activeNode) cls += " active";
+    else if (pathNodes.has(n.id)) cls += " path";
+    else if (visited.has(n.id)) cls += " visited";
+    circle.setAttribute("class", cls);
+    nodesG.appendChild(circle);
+
+    const label = document.createElementNS(svgNS, "text");
+    label.setAttribute("x", String(n.x));
+    label.setAttribute("y", String(n.y));
+    label.setAttribute("class", "bst-text");
+    label.textContent = n.id;
+    nodesG.appendChild(label);
+  });
+
+  gtView.appendChild(svg);
+}
+
+function loadGraphPreset() {
+  gtRunId++;
+  setGraphUI(false);
+  gtEdges = GT_PRESETS[gtPreset.value].map((e) => [...e]);
+  gtTargetWrap.hidden = gtAlgo.value !== "dijkstra";
+  gtComplexity.innerHTML = GT_META[gtAlgo.value];
+  renderGraphSVG();
+  renderGraphSide([], [], gtAlgo.value === "dijkstra" ? new Map(GT_NODES.map((n) => [n.id, Infinity])) : null, new Map());
+  setStatus(gtStatus, `Loaded ${gtPreset.options[gtPreset.selectedIndex].text}. Click Run to visualize.`);
+}
+
+async function runGraphAlgo() {
+  const runId = ++gtRunId;
+  setGraphUI(true);
+  const algo = gtAlgo.value;
+  const start = gtStart.value;
+  const target = gtTarget.value;
+  const adj = gtAdjList();
+
+  if (algo === "bfs" || algo === "dfs") {
+    const frontier = [start];
+    const seen = new Set([start]);
+    const visited = new Set();
+    const order = [];
+    setStatus(gtStatus, `Running ${algo.toUpperCase()} starting from ${start}...`);
+
+    while (frontier.length > 0) {
+      if (runId !== gtRunId) return;
+      const curr = algo === "bfs" ? frontier.shift() : frontier.pop();
+      visited.add(curr);
+      order.push(curr);
+      renderGraphSVG({ activeNode: curr, visited });
+      renderGraphSide(frontier, order);
+      await sleep(520);
+
+      for (const { to } of adj.get(curr)) {
+        if (runId !== gtRunId) return;
+        renderGraphSVG({ activeNode: curr, visited, activeEdge: gtEdgeKey(curr, to) });
+        await sleep(260);
+        if (!seen.has(to)) {
+          seen.add(to);
+          frontier.push(to);
+          renderGraphSide(frontier, order);
+        }
+      }
+    }
+
+    if (runId !== gtRunId) return;
+    renderGraphSVG({ visited });
+    renderGraphSide([], order);
+    setGraphUI(false);
+    setStatus(gtStatus, `${algo.toUpperCase()} complete: ${order.join(" → ")}.`, "ok");
+    return;
+  }
+
+  // Dijkstra's Shortest Path
+  const dist = new Map(GT_NODES.map((n) => [n.id, Infinity]));
+  const prev = new Map();
+  const settled = new Set();
+  const order = [];
+  dist.set(start, 0);
+  const pq = [{ id: start, d: 0 }];
+
+  setStatus(gtStatus, `Running Dijkstra's Algorithm from ${start}...`);
+  renderGraphSVG({ activeNode: start });
+  renderGraphSide([`${start}:0`], order, dist, prev, start);
+  await sleep(480);
+
+  while (pq.length > 0) {
+    if (runId !== gtRunId) return;
+    pq.sort((a, b) => a.d - b.d);
+    const { id: u, d } = pq.shift();
+    if (settled.has(u)) continue;
+    settled.add(u);
+    order.push(u);
+
+    const pqLabels = pq.filter((x) => !settled.has(x.id)).map((x) => `${x.id}:${x.d}`);
+    renderGraphSVG({ activeNode: u, visited: settled });
+    renderGraphSide(pqLabels, order, dist, prev, u);
+    setStatus(gtStatus, `Settled node ${u} with shortest distance ${d}.`);
+    await sleep(520);
+
+    for (const { to: v, w } of adj.get(u)) {
+      if (runId !== gtRunId) return;
+      if (settled.has(v)) continue;
+      const candidate = d + w;
+      renderGraphSVG({ activeNode: u, visited: settled, activeEdge: gtEdgeKey(u, v) });
+      await sleep(320);
+      if (candidate < dist.get(v)) {
+        dist.set(v, candidate);
+        prev.set(v, u);
+        pq.push({ id: v, d: candidate });
+        const nextPqLabels = pq.filter((x) => !settled.has(x.id)).map((x) => `${x.id}:${x.d}`);
+        renderGraphSide(nextPqLabels, order, dist, prev, v);
+        setStatus(gtStatus, `Relaxed edge ${u}–${v} (weight ${w}): dist[${v}] = ${candidate}.`);
+        await sleep(340);
+      }
+    }
+  }
+
+  if (runId !== gtRunId) return;
+  const pathNodes = new Set();
+  const pathEdges = new Set();
+
+  if (target !== "ALL" && dist.get(target) < Infinity) {
+    let cur = target;
+    const seq = [];
+    while (cur) {
+      pathNodes.add(cur);
+      seq.push(cur);
+      const p = prev.get(cur);
+      if (p) pathEdges.add(gtEdgeKey(p, cur));
+      cur = p;
+    }
+    seq.reverse();
+    renderGraphSVG({ visited: settled, pathNodes, pathEdges });
+    renderGraphSide([], order, dist, prev, null, pathNodes);
+    setStatus(gtStatus, `Shortest path ${start} → ${target}: ${seq.join(" → ")} (total cost ${dist.get(target)}).`, "ok");
+  } else {
+    prev.forEach((p, child) => {
+      pathNodes.add(child);
+      pathNodes.add(p);
+      pathEdges.add(gtEdgeKey(p, child));
+    });
+    renderGraphSVG({ visited: settled, pathNodes, pathEdges });
+    renderGraphSide([], order, dist, prev, null, pathNodes);
+    setStatus(gtStatus, `Dijkstra complete from ${start}! Highlighted full shortest-path tree.`, "ok");
+  }
+  setGraphUI(false);
+}
+
+gtAlgo.addEventListener("change", () => {
+  gtRunId++;
+  setGraphUI(false);
+  gtTargetWrap.hidden = gtAlgo.value !== "dijkstra";
+  gtComplexity.innerHTML = GT_META[gtAlgo.value];
+  renderGraphSVG();
+  renderGraphSide([], [], gtAlgo.value === "dijkstra" ? new Map(GT_NODES.map((n) => [n.id, Infinity])) : null, new Map());
+});
+
+gtPreset.addEventListener("change", loadGraphPreset);
+gtRunBtn.addEventListener("click", runGraphAlgo);
+
+gtStopBtn.addEventListener("click", () => {
+  gtRunId++;
+  setGraphUI(false);
+  setStatus(gtStatus, "Graph traversal stopped.", "warn");
+});
+
+document.getElementById("gtReset").addEventListener("click", loadGraphPreset);
+
+gtEdgeForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const u = gtFrom.value;
+  const v = gtTo.value;
+  const w = parseNumberInput(gtWeight);
+  if (u === v) {
+    setStatus(gtStatus, "Choose two different nodes for an edge.", "warn");
+    return;
+  }
+  if (w === null || w < 1) {
+    setStatus(gtStatus, "Enter a positive weight (>= 1).", "warn");
+    return;
+  }
+  const ek = gtEdgeKey(u, v);
+  const existing = gtEdges.find(([a, b]) => gtEdgeKey(a, b) === ek);
+  if (existing) {
+    existing[2] = w;
+    setStatus(gtStatus, `Updated edge ${u}–${v} weight to ${w}.`, "ok");
+  } else {
+    gtEdges.push([u, v, w]);
+    setStatus(gtStatus, `Added edge ${u}–${v} with weight ${w}.`, "ok");
+  }
+  renderGraphSVG({ activeEdge: ek });
+});
+
 /* ================= Graph & Pathfinding ================= */
 const PF_ROWS = 12;
 const PF_COLS = 24;
@@ -2399,4 +2786,6 @@ renderHeap();
 loadHashSample();
 generateSortArray();
 generateSearchArray();
+populateGraphSelects();
+loadGraphPreset();
 renderPathfindingGrid();

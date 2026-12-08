@@ -26,6 +26,7 @@
         <button class="tab" role="tab" aria-selected="false" data-tab="hashtable">Hash Table / Map</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="sorting">Sorting</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="searching">Searching</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="graph">Graph Traversal</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="pathfinding">Pathfinding</button>
       </nav>
     </header>
@@ -332,6 +333,89 @@
 
         <p id="searchStatus" class="status" aria-live="polite">Enter a target value (or click any box) to search.</p>
         <div id="searchView" class="stage search-stage"></div>
+      </article>
+    </section>
+
+    <!-- Graph Traversal & Dijkstra (Node-Edge) -->
+    <section id="tab-graph" class="tab-panel" role="tabpanel">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Graph Traversal &amp; Shortest Path</h2>
+            <p id="gtComplexity" class="meta">BFS Traversal &middot; Time: <code>O(V + E)</code> &middot; Uses a Queue (FIFO)</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <label class="inline-field">
+            <span>Algorithm</span>
+            <select id="gtAlgo" aria-label="Graph algorithm">
+              <option value="bfs">BFS Traversal</option>
+              <option value="dfs">DFS Traversal</option>
+              <option value="dijkstra">Dijkstra's Shortest Path</option>
+            </select>
+          </label>
+          <label class="inline-field">
+            <span>Preset</span>
+            <select id="gtPreset" aria-label="Graph preset">
+              <option value="weighted">Weighted Network</option>
+              <option value="cyclic">Cyclic Graph</option>
+              <option value="tree">Tree-like Graph</option>
+            </select>
+          </label>
+          <label class="inline-field">
+            <span>Start</span>
+            <select id="gtStart" aria-label="Start node"></select>
+          </label>
+          <label class="inline-field" id="gtTargetWrap" hidden>
+            <span>Target</span>
+            <select id="gtTarget" aria-label="Target node"></select>
+          </label>
+          <button type="button" id="gtRun">Run</button>
+          <button type="button" id="gtStop" class="btn-danger" disabled>Stop</button>
+          <button type="button" id="gtReset" class="btn-ghost">Reset</button>
+        </div>
+
+        <form id="gtEdgeForm" class="controls sub-controls">
+          <span class="control-label">Add/Update Edge:</span>
+          <select id="gtFrom" aria-label="Edge from node"></select>
+          <span class="arrow">—</span>
+          <select id="gtTo" aria-label="Edge to node"></select>
+          <input id="gtWeight" type="number" min="1" max="99" value="4" aria-label="Edge weight" />
+          <button type="submit" class="btn-ghost">Set Edge</button>
+        </form>
+
+        <div class="legend">
+          <span><i class="dot dot-default"></i>Unvisited</span>
+          <span><i class="dot dot-compare"></i>Current / Relaxing</span>
+          <span><i class="dot dot-visited"></i>Visited / Settled</span>
+          <span><i class="dot dot-sorted"></i>Shortest Path</span>
+        </div>
+
+        <p id="gtStatus" class="status" aria-live="polite">Choose BFS, DFS, or Dijkstra and click Run.</p>
+
+        <div class="graph-layout">
+          <div id="gtView" class="stage graph-stage"></div>
+          <aside class="graph-side">
+            <div id="gtFrontierBox" class="graph-info-card">
+              <div class="pseudocode-title" id="gtFrontierTitle">Queue / Stack</div>
+              <div id="gtFrontier" class="traversal-out"></div>
+            </div>
+            <div class="graph-info-card">
+              <div class="pseudocode-title">Visit Order</div>
+              <div id="gtOrder" class="traversal-out"></div>
+            </div>
+            <div id="gtDistBox" class="graph-info-card" hidden>
+              <div class="pseudocode-title">Dijkstra Distance Table</div>
+              <table class="dist-table">
+                <thead>
+                  <tr><th>Node</th><th>dist[]</th><th>prev[]</th></tr>
+                </thead>
+                <tbody id="gtDistBody"></tbody>
+              </table>
+            </div>
+          </aside>
+        </div>
       </article>
     </section>
 
